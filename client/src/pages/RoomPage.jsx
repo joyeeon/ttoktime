@@ -4,6 +4,8 @@ import { api, roomToken } from '../api/client.js';
 import { saveRecentRoom, removeRecentRoom } from '../lib/recentRooms.js';
 import JoinForm from '../components/JoinForm.jsx';
 import RoomDashboard from '../components/room/RoomDashboard.jsx';
+import { useRoomEvents } from '../hooks/useRealtime.js';
+import { closeRoomSocket } from '../lib/socket.js';
 
 // 방 화면: 토큰이 있으면 대시보드, 없거나 만료됐으면 입장 화면
 // state.status: loading → join | ready | notfound | error
@@ -50,6 +52,16 @@ export default function RoomPage() {
     load();
   }, [load]);
 
+  // 방장이 방을 삭제하면 (다른 사람 화면에서도) 바로 "방을 찾을 수 없어요"
+  useRoomEvents(state.status === 'ready' ? roomId : null, {
+    'room:deleted': () => {
+      roomToken.remove(roomId);
+      removeRecentRoom(roomId);
+      closeRoomSocket(roomId);
+      setState({ status: 'notfound' });
+    },
+  });
+
   function handleJoined({ token }) {
     roomToken.set(roomId, token);
     load();
@@ -57,6 +69,7 @@ export default function RoomPage() {
 
   function handleLeave() {
     if (!window.confirm('이 기기에서 방을 나갈까요? 같은 닉네임과 비밀번호로 다시 들어올 수 있어요.')) return;
+    closeRoomSocket(roomId);
     roomToken.remove(roomId);
     removeRecentRoom(roomId);
     navigate('/');

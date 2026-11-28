@@ -49,7 +49,7 @@ export default function RoomDashboard({ roomId, data, onReload, onLeave }) {
         ))}
       </nav>
 
-      {current === 'schedule' && <ScheduleTab roomId={roomId} data={data} />}
+      {current === 'schedule' && <ScheduleTab roomId={roomId} data={data} onRoomChanged={onReload} />}
       {current === 'links' && <PlaceholderTab title="링크보드" step={10} />}
       {current === 'notion' && <PlaceholderTab title="노션" step={11} />}
       {current === 'settings' && <SettingsTab roomId={roomId} data={data} onChanged={onReload} />}

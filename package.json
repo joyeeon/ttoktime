@@ -10,7 +10,8 @@
     "client": "npm --prefix client run dev",
     "build": "npm --prefix client install && npm --prefix client run build",
     "db:init": "node src/db/init.js",
-    "test:api": "node scripts/test-api.js"
+    "test:api": "node scripts/test-api.js",
+    "test:realtime": "node scripts/test-realtime.js"
   },
   "engines": {
     "node": ">=18"
@@ -24,5 +25,8 @@
     "node-cron": "^3.0.3",
     "socket.io": "^4.7.5",
     "sqlite3": "^5.1.7"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.1"
   }
 }

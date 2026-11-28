@@ -3,6 +3,7 @@ const { HttpError } = require('../utils/httpError');
 const { toMinutes, fromMinutes, splitSlot, buildSlots } = require('../utils/time');
 const v = require('../utils/validate');
 const { serializeMember } = require('./room.controller');
+const realtime = require('../socket/realtime');
 
 // 투표 칸은 1시간 단위로 고정 (회의 일정은 정각 단위로 잡는 경우가 대부분이라 단순하게)
 const SLOT_MINUTES = 60;
@@ -47,6 +48,11 @@ async function loadPoll(req, pollIdParam) {
   const poll = await db.get('SELECT * FROM polls WHERE id = ?', [pollId]);
   if (!poll) throw new HttpError(404, '투표를 찾을 수 없어요.');
   req.poll = poll;
+}
+
+// 투표 상태가 바뀌면(확정/다시 열기/마감) 방 전체에 알림
+function notifyPollUpdated(pollRow) {
+  realtime.toRoom(pollRow.room_id, 'poll:updated', { poll: serializePoll(pollRow) });
 }
 
 // ── 핸들러 ─────────────────────────────────────
@@ -121,6 +127,7 @@ async function createPoll(req, res) {
   });
 
   const poll = await db.get('SELECT * FROM polls WHERE id = ?', [pollId]);
+  realtime.toRoom(roomId, 'poll:created', { poll: serializePoll(poll) }); // 방 대시보드 목록 갱신
   res.status(201).json({ success: true, poll: serializePoll(poll), requiredMemberIds: requiredIds });
 }
 
@@ -183,7 +190,12 @@ async function saveAvailability(req, res) {
     }
   });
 
-  // 7단계(실시간)에서 여기서 다른 사람들에게 변경 사항을 알립니다.
+  // 같은 투표를 보고 있는 사람들에게 내 응답 전체를 보냄 → 받은 쪽은 이 멤버 응답을 통째로 교체
+  realtime.toPoll(poll.id, 'availability:updated', {
+    pollId: poll.id,
+    memberId: req.member.id,
+    slots: Object.fromEntries(entries),
+  });
   res.json({ success: true, saved: entries.length });
 }
 
@@ -223,6 +235,7 @@ async function confirmPoll(req, res) {
 
   // 9단계에서 여기서 디스코드 알림 + 리마인더 예약을 합니다.
   const updated = await db.get('SELECT * FROM polls WHERE id = ?', [poll.id]);
+  notifyPollUpdated(updated);
   res.json({ success: true, poll: serializePoll(updated) });
 }
 
@@ -232,6 +245,7 @@ async function reopenPoll(req, res) {
     req.poll.id,
   ]);
   const updated = await db.get('SELECT * FROM polls WHERE id = ?', [req.poll.id]);
+  notifyPollUpdated(updated);
   res.json({ success: true, poll: serializePoll(updated) });
 }
 
@@ -241,12 +255,14 @@ async function closePoll(req, res) {
     req.poll.id,
   ]);
   const updated = await db.get('SELECT * FROM polls WHERE id = ?', [req.poll.id]);
+  notifyPollUpdated(updated);
   res.json({ success: true, poll: serializePoll(updated) });
 }
 
 // DELETE /api/polls/:pollId  투표 삭제 (방장)
 async function deletePoll(req, res) {
   await db.run('DELETE FROM polls WHERE id = ?', [req.poll.id]);
+  realtime.toRoom(req.poll.room_id, 'poll:deleted', { pollId: req.poll.id });
   res.json({ success: true });
 }
 

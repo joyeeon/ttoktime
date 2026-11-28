@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { api, roomToken } from '../api/client.js';
 import { formatDate, formatRange, POLL_STATUS_LABEL } from '../lib/format.js';
 import { buildTimes, respondentIds, summarize } from '../lib/pollGrid.js';
@@ -7,13 +7,16 @@ import AvailabilityGrid from '../components/poll/AvailabilityGrid.jsx';
 import GroupGrid from '../components/poll/GroupGrid.jsx';
 import SlotDetail from '../components/poll/SlotDetail.jsx';
 import AdminPanel from '../components/poll/AdminPanel.jsx';
+import { usePollRealtime } from '../hooks/useRealtime.js';
 
-// 다른 사람 응답을 다시 받아오는 간격 (7단계 실시간 기능을 붙이면 없앨 예정)
-const REFRESH_MS = 10_000;
+// 실시간 연결이 끊겼을 때만 쓰는 대체 새로고침 간격
+const FALLBACK_REFRESH_MS = 10_000;
 
 export default function PollPage() {
   const { roomId, pollId } = useParams();
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
+  const [notice, setNotice] = useState(null); // 잠깐 떴다 사라지는 알림
   const [error, setError] = useState(null);
   const [mine, setMine] = useState({}); // 내 응답 { 칸: 1|2 }
   const [view, setView] = useState('mine'); // 좁은 화면에서 보이는 쪽
@@ -22,6 +25,8 @@ export default function PollPage() {
   const mineLoaded = useRef(false);
   const mineRef = useRef({}); // 저장할 때 쓸 최신 내 응답 (state 는 다음 렌더링 때 바뀌어서 ref 에도 보관)
   const saveSeq = useRef(0);
+  const dataRef = useRef(null); // 실시간 이벤트 처리할 때 최신 data 를 보기 위해
+  const noticeTimer = useRef(null);
 
   const updateMine = useCallback((next) => {
     mineRef.current = next;
@@ -43,13 +48,58 @@ export default function PollPage() {
   }, [roomId, pollId, updateMine]);
 
   useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
+
+  const showNotice = useCallback((text) => {
+    setNotice(text);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(null), 4000);
+  }, []);
+  useEffect(() => () => clearTimeout(noticeTimer.current), []);
+
+  // ── 실시간 ──────────────────────────────
+  const { connected, viewers } = usePollRealtime(roomId, pollId, {
+    // 다른 사람이 시간을 칠함 → 그 사람 응답만 교체
+    onAvailability: ({ memberId, slots }) => {
+      const current = dataRef.current;
+      if (!current || memberId === current.me.id) return; // 내 응답은 내 화면 값이 기준
+      if (!current.members.some((m) => m.id === memberId)) {
+        load(); // 방금 새로 들어온 멤버 → 멤버 목록부터 다시 받기
+        return;
+      }
+      setData((d) => ({ ...d, responses: { ...d.responses, [memberId]: slots } }));
+    },
+    // 방장이 확정 / 다시 열기 / 마감
+    onPollUpdated: (poll) => {
+      const prev = dataRef.current?.poll;
+      setData((d) => (d ? { ...d, poll } : d));
+      if (prev && prev.status !== poll.status) {
+        if (poll.status === 'confirmed') showNotice(`📌 ${formatRange(poll.confirmedStart, poll.confirmedEnd)} 로 확정됐어요`);
+        else if (poll.status === 'open') showNotice('투표가 다시 열렸어요. 시간을 바꿀 수 있어요.');
+        else showNotice('투표가 마감됐어요.');
+      }
+    },
+    onPollDeleted: () => navigate(`/r/${roomId}`, { replace: true }),
+  });
+
+  // 처음 들어올 때 + 실시간 연결이 (다시) 될 때 전체를 받아옴 → 끊겨 있던 동안 놓친 변경도 반영
+  useEffect(() => {
     mineLoaded.current = false;
     load();
+  }, [load]);
+  useEffect(() => {
+    if (connected) load();
+  }, [connected, load]);
+
+  // 실시간 연결이 안 될 때만 10초마다 새로고침 (대체 수단)
+  useEffect(() => {
+    if (connected) return undefined;
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') load();
-    }, REFRESH_MS);
+    }, FALLBACK_REFRESH_MS);
     return () => clearInterval(timer);
-  }, [load]);
+  }, [connected, load]);
 
   // 손을 뗄 때마다 저장. 저장이 겹치면 마지막 요청 결과만 화면에 반영
   const save = useCallback(
@@ -101,11 +151,24 @@ export default function PollPage() {
         {poll.status === 'closed' && <p className="muted">마감된 투표예요.</p>}
       </header>
 
+      <div className="live-bar" aria-live="polite">
+        <span className={`live-dot ${connected ? 'on' : ''}`} aria-hidden />
+        {connected ? (
+          <span>
+            지금 <strong>{viewers.length}명</strong> 보는 중
+            {viewers.length > 0 && <span className="muted"> · {viewers.map((v) => v.nickname).join(', ')}</span>}
+          </span>
+        ) : (
+          <span className="muted">실시간 연결 중… (연결 전에는 10초마다 새로고침해요)</span>
+        )}
+      </div>
+
       <div className="respondents">
         {members.map((m) => {
           const done = grid.answered.includes(m.id);
+          const viewing = viewers.some((v) => v.id === m.id);
           return (
-            <span key={m.id} className={`respondent ${done ? 'done' : ''}`} title={done ? '응답함' : '아직 응답 안 함'}>
+            <span key={m.id} className={`respondent ${done ? 'done' : ''} ${viewing ? 'is-viewing' : ''}`} title={`${done ? '응답함' : '아직 응답 안 함'}${viewing ? ' · 보는 중' : ''}`}>
               <span className="avatar" style={{ background: m.color }}>{m.nickname.slice(0, 1)}</span>
               {m.nickname}
               {requiredMemberIds.includes(m.id) && <small className="required">필수</small>}
@@ -168,6 +231,12 @@ export default function PollPage() {
       </div>
 
       {me.role === 'admin' && <AdminPanel roomId={roomId} poll={poll} selected={selected} onChanged={load} />}
+
+      {notice && (
+        <div className="toast" role="status">
+          {notice}
+        </div>
+      )}
     </div>
   );
 }

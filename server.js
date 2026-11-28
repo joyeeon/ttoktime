@@ -50,7 +50,7 @@ app.use(errorHandler);
 async function start() {
   try {
     await initDB();
-    app.locals.io = initSocket(server);
+    initSocket(server); // 실시간 협업 (src/socket)
     server.listen(config.port, () => {
       console.log('⏰ 똑타임 서버가 시작되었어요!');
       console.log(`🚀 API: http://localhost:${config.port}/api/health`);

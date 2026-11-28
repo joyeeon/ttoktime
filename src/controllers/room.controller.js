@@ -5,6 +5,7 @@ const { randomId } = require('../utils/ids');
 const { nowKST } = require('../utils/time');
 const v = require('../utils/validate');
 const { signRoomToken } = require('../middlewares/auth');
+const realtime = require('../socket/realtime');
 
 // 지금 만들 수 있는 방 타입 (couple 은 추후 확장)
 const ROOM_TYPES = ['team', 'meetup'];
@@ -260,6 +261,8 @@ async function updateRoom(req, res) {
 async function deleteRoom(req, res) {
   await findRoomOr404(req.params.roomId);
   await db.run('DELETE FROM rooms WHERE id = ?', [req.params.roomId]);
+  realtime.toRoom(req.params.roomId, 'room:deleted', {});
+  await realtime.disconnectRoom(req.params.roomId);
   res.json({ success: true });
 }
 
@@ -273,6 +276,7 @@ async function removeMember(req, res) {
   if (target.role === 'admin') throw new HttpError(400, '방장은 내보낼 수 없어요.');
 
   await db.run('DELETE FROM members WHERE id = ?', [memberId]);
+  await realtime.disconnectMember(req.params.roomId, memberId); // 내보낸 사람의 실시간 연결도 끊기
   res.json({ success: true });
 }
 

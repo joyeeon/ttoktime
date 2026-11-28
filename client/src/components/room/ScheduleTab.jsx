@@ -3,11 +3,14 @@ import { Link } from 'react-router-dom';
 import { api } from '../../api/client.js';
 import { formatDate, formatRange, POLL_STATUS_LABEL } from '../../lib/format.js';
 import CreatePollForm from '../CreatePollForm.jsx';
+import { useRoomEvents } from '../../hooks/useRealtime.js';
 
-export default function ScheduleTab({ roomId, data }) {
+export default function ScheduleTab({ roomId, data, onRoomChanged }) {
   const [polls, setPolls] = useState(null);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
+
+  const [version, setVersion] = useState(0); // 실시간 이벤트가 오면 +1 → 목록 다시 받기
 
   useEffect(() => {
     let cancelled = false; // 화면을 떠난 뒤 응답이 오면 무시
@@ -18,7 +21,14 @@ export default function ScheduleTab({ roomId, data }) {
     return () => {
       cancelled = true;
     };
-  }, [roomId]);
+  }, [roomId, version]);
+
+  // 다른 사람이 투표를 만들거나 확정/삭제하면 목록 새로고침 (다가오는 일정은 onRoomChanged 로 방 정보 갱신)
+  const refresh = () => {
+    setVersion((n) => n + 1);
+    onRoomChanged?.();
+  };
+  useRoomEvents(roomId, { 'poll:created': refresh, 'poll:updated': refresh, 'poll:deleted': refresh });
 
   if (creating) {
     // 기본 제목: 이 방의 몇 번째 투표인지 + 방 종류 (팀플 → 회의, 모임 → 모임)
