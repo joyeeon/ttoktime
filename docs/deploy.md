@@ -2,7 +2,8 @@
 
 - 리전: **서울 (ap-northeast-2)**
 - VPC 대역: **70.70.0.0/16** (분반 7)
-- 서버: Ubuntu 24.04 + Node.js 20 + Nginx + PM2
+- 서버: **Amazon Linux 2023** (Ubuntu 24.04 도 가능) + Node.js 20 + Nginx + PM2
+- 스크립트(`deploy/*.sh`)는 두 OS 를 자동으로 구분해요. 아래 명령어에서 다른 부분만 따로 표시했어요.
 
 ---
 
@@ -98,7 +99,7 @@ EC2 → **인스턴스 시작**
 | 항목 | 값 |
 |---|---|
 | 이름 | `ttoktime-server` |
-| AMI | **Ubuntu Server 24.04 LTS** (프리 티어 사용 가능) |
+| AMI | **Amazon Linux 2023 AMI** (프리 티어 사용 가능) — Ubuntu Server 24.04 LTS 도 가능 |
 | 인스턴스 유형 | **t2.micro** 또는 **t3.micro** (프리 티어 표시된 것) |
 | 키 페어 | **새 키 페어 생성** → 이름 `ttoktime-key`, RSA, **.pem** → 다운로드된 파일 잘 보관 |
 
@@ -136,8 +137,12 @@ icacls C:\Users\PC\.ssh\ttoktime-key.pem /inheritance:r
 icacls C:\Users\PC\.ssh\ttoktime-key.pem /grant:r "$($env:USERNAME):R"
 ```
 
-**접속**
+**접속** (사용자 이름이 OS 마다 달라요)
 ```powershell
+# Amazon Linux
+ssh -i C:\Users\PC\.ssh\ttoktime-key.pem ec2-user@탄력적IP
+
+# Ubuntu 라면
 ssh -i C:\Users\PC\.ssh\ttoktime-key.pem ubuntu@탄력적IP
 ```
 처음 접속하면 `yes` 입력.
@@ -162,6 +167,9 @@ git push -u origin main
 
 ### EC2에서
 ```bash
+# Amazon Linux 는 git 이 없을 수 있어요
+sudo dnf install -y git          # (Ubuntu 는 이미 있음)
+
 git clone https://github.com/내아이디/ttoktime.git
 cd ttoktime
 ```
@@ -171,7 +179,7 @@ cd ttoktime
 ## 7. 서버 준비 + 실행 (EC2에서)
 
 ```bash
-# 1) Node.js, Nginx, PM2 설치 (처음 한 번, 3~5분)
+# 1) Node.js, Nginx, PM2 설치 (처음 한 번, 3~5분) - Amazon Linux / Ubuntu 자동 구분
 bash deploy/setup-ec2.sh
 
 # 2) 환경 변수: JWT 비밀키를 랜덤으로 만들어서 .env 에 넣기
@@ -193,12 +201,11 @@ curl localhost:3000/api/health
 pm2 save
 pm2 startup                 # ← 출력되는 sudo 로 시작하는 명령어를 복사해서 한 번 더 실행
 
-# 6) Nginx 연결
-sudo cp deploy/nginx-ttoktime.conf /etc/nginx/sites-available/ttoktime
-sudo ln -sf /etc/nginx/sites-available/ttoktime /etc/nginx/sites-enabled/ttoktime
-sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t               # "syntax is ok" 나와야 함
-sudo systemctl reload nginx
+# 6) Nginx 연결 (Amazon Linux: /etc/nginx/conf.d, Ubuntu: sites-enabled 에 자동으로 넣어줌)
+bash deploy/install-nginx.sh
+#   → "syntax is ok" 가 나오면 성공
+#   → Amazon Linux 에서 'conflicting server name "_"' 경고는 무시해도 돼요
+#     (기본 설정의 80번 사이트와 이름이 겹친다는 뜻. 우리 설정이 default_server 라서 IP 접속은 우리 앱이 받아요)
 ```
 
 ---
@@ -228,6 +235,7 @@ EC2에서:
 cd ~/ttoktime
 bash deploy/update.sh
 ```
+(`~` 는 Amazon Linux 에서 `/home/ec2-user`, Ubuntu 에서 `/home/ubuntu`)
 
 ---
 
@@ -235,9 +243,13 @@ bash deploy/update.sh
 
 도메인이 있으면 DNS의 A 레코드를 탄력적 IP로 설정한 뒤:
 ```bash
-sudo sed -i 's/server_name _;/server_name 도메인주소;/' /etc/nginx/sites-available/ttoktime
-sudo systemctl reload nginx
-sudo apt-get install -y certbot python3-certbot-nginx
+# 설정 파일의 server_name 을 도메인으로 바꾸고 다시 적용
+sed -i 's/server_name _;/server_name 도메인주소;/' deploy/nginx-ttoktime.conf
+bash deploy/install-nginx.sh
+
+# certbot 설치 후 인증서 발급
+sudo dnf install -y certbot python3-certbot-nginx        # Amazon Linux
+# sudo apt-get install -y certbot python3-certbot-nginx  # Ubuntu
 sudo certbot --nginx -d 도메인주소
 ```
 HTTPS가 되면 초대 링크 복사가 브라우저 기본 방식으로 동작하고, 구글 로그인(보너스 기능)도 가능해져요.
@@ -249,12 +261,14 @@ HTTPS가 되면 초대 링크 복사가 브라우저 기본 방식으로 동작�
 | 증상 | 확인할 것 |
 |---|---|
 | SSH 접속이 멈춤(timeout) | 보안 그룹 22번 소스가 **지금 내 IP**인지 / 라우팅 테이블에 `0.0.0.0/0 → IGW` 있는지 / EC2에 퍼블릭 IP 있는지 |
-| `Permission denied (publickey)` | 사용자 이름이 `ubuntu`인지 / 키 파일 경로 |
+| `Permission denied (publickey)` | 사용자 이름이 맞는지 (Amazon Linux `ec2-user`, Ubuntu `ubuntu`) / 키 파일 경로 |
 | 브라우저에서 접속 안 됨 | 보안 그룹 80번 / `sudo systemctl status nginx` / `pm2 status` |
+| 접속하면 Nginx 기본 환영 페이지가 뜸 | `bash deploy/install-nginx.sh` 를 실행했는지 / `sudo nginx -T \| grep ttoktime` 으로 설정이 들어갔는지 |
+| `502 Bad Gateway` (Amazon Linux, Node 는 정상) | SELinux 차단 가능성 → `sudo setsebool -P httpd_can_network_connect 1` |
 | `502 Bad Gateway` | Node 서버가 꺼짐 → `pm2 logs ttoktime` 로 에러 확인 |
 | `npm run build` 가 멈춤 | 메모리 부족 → `setup-ec2.sh`의 스왑 설정이 됐는지 `free -h` |
 | 서버 시작 시 `JWT_SECRET` 에러 | `.env`에 JWT_SECRET 설정 (배포 환경에서는 일부러 막아둠) |
-| sqlite3 설치 에러 | `sudo apt-get install -y build-essential python3` 후 `npm install` 다시 |
+| sqlite3 설치 에러 | 빌드 도구 설치 후 `npm install` 다시 — Amazon Linux: `sudo dnf install -y gcc-c++ make python3` / Ubuntu: `sudo apt-get install -y build-essential python3` |
 
 로그 보기: `pm2 logs ttoktime` (나가기: Ctrl+C)
 
