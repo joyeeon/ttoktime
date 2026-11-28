@@ -1,0 +1,288 @@
+const bcrypt = require('bcryptjs');
+const db = require('../db');
+const { HttpError } = require('../utils/httpError');
+const { randomId } = require('../utils/ids');
+const { nowKST } = require('../utils/time');
+const v = require('../utils/validate');
+const { signRoomToken } = require('../middlewares/auth');
+
+// 지금 만들 수 있는 방 타입 (couple 은 추후 확장)
+const ROOM_TYPES = ['team', 'meetup'];
+
+// 방 타입별 기본 기능(탭)
+const DEFAULT_FEATURES = {
+  team: ['schedule', 'links', 'notion', 'discord'],
+  meetup: ['schedule', 'links', 'discord'],
+  couple: ['schedule', 'memories'],
+};
+const ALL_FEATURES = ['schedule', 'links', 'notion', 'discord', 'memories'];
+
+// 멤버 아바타 색 (들어온 순서대로 돌려 씀)
+const MEMBER_COLORS = ['#2F6BFF', '#22B573', '#FF7A45', '#9B5DE5', '#F15BB5', '#00BBF9', '#E0A100', '#5C6BC0'];
+
+const MAX_MEMBERS = 50;
+const BCRYPT_ROUNDS = 10;
+const NO_PASSWORD = ''; // 비밀번호 없이 입장한 멤버의 password_hash 값
+
+// 디스코드 웹훅 주소 형식
+const DISCORD_WEBHOOK_RE = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
+
+// ── 응답 모양 만들기 ─────────────────────────────
+
+function parseJsonArray(value) {
+  try {
+    const arr = JSON.parse(value);
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+// 웹훅 주소는 비밀번호와 같아서 끝부분을 가려서만 보여줍니다
+function maskWebhook(url) {
+  if (!url) return null;
+  const id = url.match(/webhooks\/(\d+)\//)?.[1] ?? '';
+  return `discord.com/api/webhooks/${id.slice(0, 4)}…/••••••`;
+}
+
+function serializeRoom(room) {
+  return {
+    id: room.id,
+    name: room.name,
+    type: room.type,
+    features: parseJsonArray(room.features),
+    notionUrl: room.notion_url,
+    discord: {
+      connected: Boolean(room.discord_webhook_url),
+      masked: maskWebhook(room.discord_webhook_url),
+    },
+    createdAt: room.created_at,
+  };
+}
+
+function serializeMember(m) {
+  return { id: m.id, nickname: m.nickname, role: m.role, color: m.color };
+}
+
+async function findRoomOr404(roomId) {
+  const room = await db.get('SELECT * FROM rooms WHERE id = ?', [roomId]);
+  if (!room) throw new HttpError(404, '방을 찾을 수 없어요. 링크를 다시 확인해 주세요.');
+  return room;
+}
+
+async function pickColor(roomId) {
+  const { count } = await db.get('SELECT COUNT(*) AS count FROM members WHERE room_id = ?', [roomId]);
+  return MEMBER_COLORS[count % MEMBER_COLORS.length];
+}
+
+// ── 핸들러 ─────────────────────────────────────
+
+// POST /api/rooms  방 만들기 + 만든 사람은 방장으로 입장
+async function createRoom(req, res) {
+  const name = v.text(req.body.name, '방 이름', { max: 40 });
+  const type = v.oneOf(req.body.type, '방 종류', ROOM_TYPES);
+  const nickname = v.text(req.body.nickname, '닉네임', { max: 20 });
+  const password = v.text(req.body.password, '비밀번호', { min: 4, max: 64, trim: false });
+
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+
+  // 랜덤 ID가 이미 있으면(확률은 아주 낮음) 다시 뽑기
+  let roomId;
+  for (let i = 0; i < 5 && !roomId; i += 1) {
+    const candidate = randomId(8);
+    const exists = await db.get('SELECT 1 FROM rooms WHERE id = ?', [candidate]);
+    if (!exists) roomId = candidate;
+  }
+  if (!roomId) throw new HttpError(500, '방 주소를 만들지 못했어요. 다시 시도해 주세요.');
+
+  // 방과 방장을 한 번에 저장 (둘 중 하나라도 실패하면 둘 다 취소)
+  const memberId = await db.transaction(async () => {
+    await db.run('INSERT INTO rooms (id, name, type, features) VALUES (?, ?, ?, ?)', [
+      roomId,
+      name,
+      type,
+      JSON.stringify(DEFAULT_FEATURES[type]),
+    ]);
+    const { lastID } = await db.run(
+      'INSERT INTO members (room_id, nickname, password_hash, role, color) VALUES (?, ?, ?, ?, ?)',
+      [roomId, nickname, passwordHash, 'admin', MEMBER_COLORS[0]]
+    );
+    return lastID;
+  });
+
+  const member = await db.get('SELECT * FROM members WHERE id = ?', [memberId]);
+  res.status(201).json({
+    success: true,
+    roomId,
+    token: signRoomToken(member),
+    member: serializeMember(member),
+  });
+}
+
+// GET /api/rooms/:roomId/public  입장 화면용 공개 정보 (토큰 없이)
+async function getPublicRoom(req, res) {
+  const room = await findRoomOr404(req.params.roomId);
+  const { count } = await db.get('SELECT COUNT(*) AS count FROM members WHERE room_id = ?', [room.id]);
+  res.json({
+    success: true,
+    room: { id: room.id, name: room.name, type: room.type },
+    memberCount: count,
+  });
+}
+
+// POST /api/rooms/:roomId/join  입장
+// 처음 쓰는 닉네임 → 새 멤버로 등록 / 이미 있는 닉네임 → 비밀번호 확인 후 로그인 (when2meet 방식)
+// 멤버 비밀번호는 선택. 비밀번호 없이 만든 멤버는 닉네임만으로 다시 들어올 수 있음.
+// (방장은 방 삭제/설정 권한이 있어서 방을 만들 때 비밀번호가 필수)
+async function joinRoom(req, res) {
+  const room = await findRoomOr404(req.params.roomId);
+  const nickname = v.text(req.body.nickname, '닉네임', { max: 20 });
+  const password = req.body.password
+    ? v.text(req.body.password, '비밀번호', { min: 4, max: 64, trim: false })
+    : '';
+
+  const existing = await db.get('SELECT * FROM members WHERE room_id = ? AND nickname = ?', [room.id, nickname]);
+
+  if (existing) {
+    // password_hash 가 빈 문자열 = 비밀번호 없이 만든 멤버 → 닉네임만으로 통과
+    if (existing.password_hash !== NO_PASSWORD) {
+      if (!password) throw new HttpError(401, '비밀번호를 정해둔 닉네임이에요. 비밀번호를 입력해 주세요.');
+      const ok = await bcrypt.compare(password, existing.password_hash);
+      if (!ok) throw new HttpError(401, '이미 있는 닉네임이에요. 비밀번호가 맞지 않아요.');
+    }
+    return res.json({
+      success: true,
+      isNew: false,
+      token: signRoomToken(existing),
+      member: serializeMember(existing),
+    });
+  }
+
+  const { count } = await db.get('SELECT COUNT(*) AS count FROM members WHERE room_id = ?', [room.id]);
+  if (count >= MAX_MEMBERS) throw new HttpError(409, `한 방에는 최대 ${MAX_MEMBERS}명까지 들어올 수 있어요.`);
+
+  const passwordHash = password ? await bcrypt.hash(password, BCRYPT_ROUNDS) : NO_PASSWORD;
+  const color = await pickColor(room.id);
+  let lastID;
+  try {
+    ({ lastID } = await db.run(
+      'INSERT INTO members (room_id, nickname, password_hash, role, color) VALUES (?, ?, ?, ?, ?)',
+      [room.id, nickname, passwordHash, 'member', color]
+    ));
+  } catch (err) {
+    // 같은 닉네임으로 동시에 가입한 경우
+    if (err.code === 'SQLITE_CONSTRAINT') throw new HttpError(409, '방금 다른 사람이 같은 닉네임으로 들어왔어요. 다시 시도해 주세요.');
+    throw err;
+  }
+
+  const member = await db.get('SELECT * FROM members WHERE id = ?', [lastID]);
+  res.status(201).json({
+    success: true,
+    isNew: true,
+    token: signRoomToken(member),
+    member: serializeMember(member),
+  });
+}
+
+// GET /api/rooms/:roomId  방 상세 (멤버, 다가오는 일정)
+async function getRoom(req, res) {
+  const room = await findRoomOr404(req.params.roomId);
+  const members = await db.all('SELECT * FROM members WHERE room_id = ? ORDER BY id', [room.id]);
+
+  const upcoming = await db.all(
+    `SELECT id, title, confirmed_start, confirmed_end FROM polls
+     WHERE room_id = ? AND status = 'confirmed' AND confirmed_end >= ?
+     ORDER BY confirmed_start LIMIT 5`,
+    [room.id, nowKST()]
+  );
+  const { openPollCount } = await db.get(
+    "SELECT COUNT(*) AS openPollCount FROM polls WHERE room_id = ? AND status = 'open'",
+    [room.id]
+  );
+
+  res.json({
+    success: true,
+    room: serializeRoom(room),
+    me: serializeMember(req.member),
+    members: members.map(serializeMember),
+    upcoming: upcoming.map((p) => ({ pollId: p.id, title: p.title, start: p.confirmed_start, end: p.confirmed_end })),
+    openPollCount,
+  });
+}
+
+// PATCH /api/rooms/:roomId  방 설정 변경 (방장)
+// 보낸 항목만 바꿉니다. notionUrl / discordWebhookUrl 에 빈 문자열이나 null 을 보내면 연결 해제.
+async function updateRoom(req, res) {
+  const room = await findRoomOr404(req.params.roomId);
+  const body = req.body || {};
+  const sets = [];
+  const params = [];
+
+  if (body.name !== undefined) {
+    sets.push('name = ?');
+    params.push(v.text(body.name, '방 이름', { max: 40 }));
+  }
+
+  if (body.notionUrl !== undefined) {
+    sets.push('notion_url = ?');
+    params.push(body.notionUrl ? v.httpUrl(body.notionUrl, '노션 주소') : null);
+  }
+
+  if (body.discordWebhookUrl !== undefined) {
+    let url = null;
+    if (body.discordWebhookUrl) {
+      url = v.text(body.discordWebhookUrl, '디스코드 웹훅 주소', { max: 300 });
+      if (!DISCORD_WEBHOOK_RE.test(url)) {
+        throw new HttpError(400, '디스코드 웹훅 주소 형식이 아니에요. (https://discord.com/api/webhooks/... )');
+      }
+    }
+    sets.push('discord_webhook_url = ?');
+    params.push(url);
+  }
+
+  if (body.features !== undefined) {
+    if (!Array.isArray(body.features)) throw new HttpError(400, '기능 목록 형식이 올바르지 않아요.');
+    const features = [...new Set(body.features)].filter((f) => ALL_FEATURES.includes(f));
+    if (!features.includes('schedule')) features.unshift('schedule'); // 일정 기능은 항상 켜둠
+    sets.push('features = ?');
+    params.push(JSON.stringify(features));
+  }
+
+  if (sets.length > 0) {
+    await db.run(`UPDATE rooms SET ${sets.join(', ')} WHERE id = ?`, [...params, room.id]);
+  }
+
+  const updated = await findRoomOr404(room.id);
+  res.json({ success: true, room: serializeRoom(updated) });
+}
+
+// DELETE /api/rooms/:roomId  방 삭제 (방장) - 멤버, 투표, 링크도 함께 삭제(CASCADE)
+async function deleteRoom(req, res) {
+  await findRoomOr404(req.params.roomId);
+  await db.run('DELETE FROM rooms WHERE id = ?', [req.params.roomId]);
+  res.json({ success: true });
+}
+
+// DELETE /api/rooms/:roomId/members/:memberId  멤버 내보내기 (방장)
+async function removeMember(req, res) {
+  const memberId = v.int(req.params.memberId, '멤버 번호', { min: 1 });
+  if (memberId === req.member.id) throw new HttpError(400, '자기 자신은 내보낼 수 없어요.');
+
+  const target = await db.get('SELECT * FROM members WHERE id = ? AND room_id = ?', [memberId, req.params.roomId]);
+  if (!target) throw new HttpError(404, '멤버를 찾을 수 없어요.');
+  if (target.role === 'admin') throw new HttpError(400, '방장은 내보낼 수 없어요.');
+
+  await db.run('DELETE FROM members WHERE id = ?', [memberId]);
+  res.json({ success: true });
+}
+
+module.exports = {
+  createRoom,
+  getPublicRoom,
+  joinRoom,
+  getRoom,
+  updateRoom,
+  deleteRoom,
+  removeMember,
+  serializeMember,
+};

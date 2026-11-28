@@ -1,0 +1,36 @@
+const express = require('express');
+const room = require('../controllers/room.controller');
+const poll = require('../controllers/poll.controller');
+const { authenticate, requireAdmin } = require('../middlewares/auth');
+const rateLimit = require('../middlewares/rateLimit');
+const { asyncHandler } = require('../utils/httpError');
+
+const router = express.Router();
+const auth = asyncHandler(authenticate);
+
+// 방 만들기 남용 방지: IP 하나당 10분에 20개
+const createLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 20, message: '방을 너무 많이 만들었어요. 잠시 후 다시 시도해 주세요.' });
+// 비밀번호 마구 넣어보기 방지: IP + 방 하나당 10분에 30번
+const joinLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 30,
+  key: (req) => `${req.ip}:${req.params.roomId}`,
+  message: '입장 시도가 너무 많아요. 10분 뒤에 다시 시도해 주세요.',
+});
+
+// 토큰 없이
+router.post('/', createLimiter, asyncHandler(room.createRoom));
+router.get('/:roomId/public', asyncHandler(room.getPublicRoom));
+router.post('/:roomId/join', joinLimiter, asyncHandler(room.joinRoom));
+
+// 방 멤버만
+router.get('/:roomId', auth, asyncHandler(room.getRoom));
+router.get('/:roomId/polls', auth, asyncHandler(poll.listPolls));
+router.post('/:roomId/polls', auth, asyncHandler(poll.createPoll));
+
+// 방장만
+router.patch('/:roomId', auth, requireAdmin, asyncHandler(room.updateRoom));
+router.delete('/:roomId', auth, requireAdmin, asyncHandler(room.deleteRoom));
+router.delete('/:roomId/members/:memberId', auth, requireAdmin, asyncHandler(room.removeMember));
+
+module.exports = router;

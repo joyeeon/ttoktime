@@ -1,0 +1,11 @@
+node_modules/
+client/node_modules/
+client/dist/
+data/*.db
+data/*.db-journal
+.env
+*.log
+.DS_Store
+
+# AWS 접속 키 (절대 올리지 않기)
+*.pem

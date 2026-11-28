@@ -1,0 +1,80 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../../api/client.js';
+import { formatDate, formatRange, POLL_STATUS_LABEL } from '../../lib/format.js';
+import CreatePollForm from '../CreatePollForm.jsx';
+
+export default function ScheduleTab({ roomId, data }) {
+  const [polls, setPolls] = useState(null);
+  const [error, setError] = useState('');
+  const [creating, setCreating] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false; // 화면을 떠난 뒤 응답이 오면 무시
+    api
+      .get(`/rooms/${roomId}/polls`, { roomId })
+      .then((res) => !cancelled && setPolls(res.polls))
+      .catch((err) => !cancelled && setError(err.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [roomId]);
+
+  if (creating) {
+    // 기본 제목: 이 방의 몇 번째 투표인지 + 방 종류 (팀플 → 회의, 모임 → 모임)
+    const defaultTitle = `${(polls?.length ?? 0) + 1}차 ${data.room.type === 'team' ? '회의' : '모임'}`;
+    return <CreatePollForm roomId={roomId} members={data.members} defaultTitle={defaultTitle} onCancel={() => setCreating(false)} />;
+  }
+
+  return (
+    <div className="stack">
+      {data.upcoming.length > 0 && (
+        <section className="card">
+          <h2 className="card-title">다가오는 일정</h2>
+          <ul className="list">
+            {data.upcoming.map((u) => (
+              <li key={u.pollId}>
+                <Link to={`/r/${roomId}/p/${u.pollId}`} className="list-item">
+                  <span className="dot dot-confirmed" aria-hidden />
+                  <strong className="grow">{u.title}</strong>
+                  <span>{formatRange(u.start, u.end)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="card">
+        <div className="card-head">
+          <h2 className="card-title">일정 투표</h2>
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreating(true)}>+ 새 투표</button>
+        </div>
+
+        {error && <p className="error">{error}</p>}
+        {!polls && !error && <p className="muted">불러오는 중…</p>}
+        {polls?.length === 0 && <p className="empty">아직 투표가 없어요. 첫 일정 투표를 만들어 보세요.</p>}
+        {polls?.length > 0 && (
+          <ul className="list">
+            {polls.map((p) => (
+              <li key={p.id}>
+                <Link to={`/r/${roomId}/p/${p.id}`} className="list-item">
+                  <span className={`badge badge-${p.status}`}>{POLL_STATUS_LABEL[p.status]}</span>
+                  <span className="grow">
+                    <strong>{p.title}</strong>
+                    <small className="muted block">
+                      {p.status === 'confirmed'
+                        ? formatRange(p.confirmedStart, p.confirmedEnd)
+                        : `${formatDate(p.dates[0])}${p.dates.length > 1 ? ` 외 ${p.dates.length - 1}일` : ''} · ${p.startTime}~${p.endTime}`}
+                    </small>
+                  </span>
+                  <small className="muted">{p.respondentCount}/{data.members.length}명 응답</small>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

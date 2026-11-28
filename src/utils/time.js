@@ -1,0 +1,43 @@
+// 시간 관련 도우미. 똑타임은 한국 시간(KST) 하나만 씁니다.
+// 날짜: 'YYYY-MM-DD', 시각: 'HH:MM', 칸(slot): 'YYYY-MM-DDTHH:MM'
+
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+// '09:30' → 570 (자정부터 몇 분인지). '24:00' → 1440
+function toMinutes(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+// 570 → '09:30'
+function fromMinutes(total) {
+  const h = String(Math.floor(total / 60)).padStart(2, '0');
+  const m = String(total % 60).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
+// '2026-11-27T19:30' → { date: '2026-11-27', minutes: 1170 }
+function splitSlot(slot) {
+  const [date, time] = slot.split('T');
+  return { date, minutes: toMinutes(time) };
+}
+
+// 투표 하나의 모든 칸 목록. 예) 9:00~11:00, 30분 → 날짜마다 9:00, 9:30, 10:00, 10:30
+function buildSlots({ dates, startTime, endTime, slotMinutes }) {
+  const start = toMinutes(startTime);
+  const end = toMinutes(endTime);
+  const slots = [];
+  for (const date of dates) {
+    for (let t = start; t < end; t += slotMinutes) {
+      slots.push(`${date}T${fromMinutes(t)}`);
+    }
+  }
+  return slots;
+}
+
+// 지금 한국 시각을 'YYYY-MM-DDTHH:MM' 형식으로 (서버가 어느 나라에 있든 같은 결과)
+function nowKST() {
+  return new Date(Date.now() + KST_OFFSET_MS).toISOString().slice(0, 16);
+}
+
+module.exports = { toMinutes, fromMinutes, splitSlot, buildSlots, nowKST };
