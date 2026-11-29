@@ -20,7 +20,7 @@ const DEFAULT_FEATURES = {
 const ALL_FEATURES = ['schedule', 'links', 'notion', 'discord', 'memories'];
 
 // 멤버 아바타 색 (들어온 순서대로 돌려 씀)
-const MEMBER_COLORS = ['#0A369D', '#5E7CE2', '#4472CA', '#92B4F4']; // 테마 팔레트 (화면은 client/src/lib/avatar.js 기준)
+const MEMBER_COLORS = ['#624CAB', '#7189FF', '#A0DDFF', '#758ECD']; // 테마 팔레트 (화면은 client/src/lib/avatar.js 기준)
 
 const MAX_MEMBERS = 50;
 const BCRYPT_ROUNDS = 10;

@@ -4,13 +4,13 @@ import { useRoomEvents } from '../../hooks/useRealtime.js';
 
 // 서비스별 표시 (썸네일이 없을 때 아이콘 대신)
 const SERVICE = {
-// 색은 테마 팔레트 안에서 (글자는 흰색)
+// 색은 테마 팔레트 안에서. 흰 글자 대비가 낮은 밝은 색에는 검정 글자(text)
   notion: { label: 'Notion', short: 'N', color: '#000000' },
-  github: { label: 'GitHub', short: 'GH', color: '#0a369d' },
-  figma: { label: 'Figma', short: 'F', color: '#5e7ce2' },
-  gdrive: { label: 'Google Drive', short: 'D', color: '#4472ca' },
-  discord: { label: 'Discord', short: 'DC', color: '#5e7ce2' },
-  etc: { label: '링크', short: '🔗', color: '#92b4f4' },
+  github: { label: 'GitHub', short: 'GH', color: '#624cab' },
+  figma: { label: 'Figma', short: 'F', color: '#7189ff', text: '#000000' },
+  gdrive: { label: 'Google Drive', short: 'D', color: '#758ecd', text: '#000000' },
+  discord: { label: 'Discord', short: 'DC', color: '#a0ddff', text: '#000000' },
+  etc: { label: '링크', short: '🔗', color: '#c1cefe' },
 };
 
 const hostOf = (url) => {
@@ -26,7 +26,7 @@ function LinkThumb({ imageUrl, service }) {
   const [failed, setFailed] = useState(false);
   const showImage = imageUrl && !failed;
   return (
-    <span className="link-thumb" style={showImage ? undefined : { background: service.color }}>
+    <span className="link-thumb" style={showImage ? undefined : { background: service.color, color: service.text || '#ffffff' }}>
       {showImage ? (
         <img src={imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
       ) : (

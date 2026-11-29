@@ -5,6 +5,7 @@ export default function HomePage() {
   return (
     <div className="home">
       <section className="hero">
+        <img src="/favicon.svg" alt="" width="72" height="72" className="hero-icon" />
         <p className="eyebrow">팀플 · 모임 일정 조율</p>
         <h1>
           우리 시간,
