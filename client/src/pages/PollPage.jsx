@@ -9,6 +9,7 @@ import SlotDetail from '../components/poll/SlotDetail.jsx';
 import AdminPanel from '../components/poll/AdminPanel.jsx';
 import RecommendationList from '../components/poll/RecommendationList.jsx';
 import { usePollRealtime } from '../hooks/useRealtime.js';
+import { avatarStyle } from '../lib/avatar.js';
 
 // 실시간 연결이 끊겼을 때만 쓰는 대체 새로고침 간격
 const FALLBACK_REFRESH_MS = 10_000;
@@ -200,7 +201,7 @@ export default function PollPage() {
           const viewing = viewers.some((v) => v.id === m.id);
           return (
             <span key={m.id} className={`respondent ${done ? 'done' : ''} ${viewing ? 'is-viewing' : ''}`} title={`${done ? '응답함' : '아직 응답 안 함'}${viewing ? ' · 보는 중' : ''}`}>
-              <span className="avatar" style={{ background: m.color }}>{m.nickname.slice(0, 1)}</span>
+              <span className="avatar" style={avatarStyle(m)}>{m.nickname.slice(0, 1)}</span>
               {m.nickname}
               {requiredMemberIds.includes(m.id) && <small className="required">필수</small>}
             </span>

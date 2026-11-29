@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, roomToken } from '../../api/client.js';
 import { removeRecentRoom } from '../../lib/recentRooms.js';
 import { extractNotionUrl } from '../../lib/notion.js';
+import { avatarStyle } from '../../lib/avatar.js';
 
 const OPTIONAL_FEATURES = [
   { key: 'links', label: '링크보드' },
@@ -143,7 +144,7 @@ export default function SettingsTab({ roomId, data, onChanged }) {
         <ul className="list">
           {members.map((m) => (
             <li key={m.id} className="list-item">
-              <span className="avatar" style={{ background: m.color }}>{m.nickname.slice(0, 1)}</span>
+              <span className="avatar" style={avatarStyle(m)}>{m.nickname.slice(0, 1)}</span>
               <span className="grow">{m.nickname}{m.role === 'admin' && <small className="muted"> · 방장</small>}</span>
               {m.id !== me.id && m.role !== 'admin' && (
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => kick(m)}>내보내기</button>

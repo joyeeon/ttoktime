@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ROOM_TYPE_LABEL } from '../../lib/format.js';
+import { avatarStyle } from '../../lib/avatar.js';
 import InviteCard from './InviteCard.jsx';
 import ScheduleTab from './ScheduleTab.jsx';
 import LinksTab from './LinksTab.jsx';
@@ -33,7 +34,7 @@ export default function RoomDashboard({ roomId, data, onReload, onLeave }) {
 
       <div className="members">
         {members.map((m) => (
-          <span key={m.id} className={`avatar ${m.id === me.id ? 'is-me' : ''}`} style={{ background: m.color }} title={m.nickname}>
+          <span key={m.id} className={`avatar ${m.id === me.id ? 'is-me' : ''}`} style={avatarStyle(m)} title={m.nickname}>
             {m.nickname.slice(0, 1)}
           </span>
         ))}

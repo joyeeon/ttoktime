@@ -4,12 +4,13 @@ import { useRoomEvents } from '../../hooks/useRealtime.js';
 
 // 서비스별 표시 (썸네일이 없을 때 아이콘 대신)
 const SERVICE = {
-  notion: { label: 'Notion', short: 'N', color: '#191919' },
-  github: { label: 'GitHub', short: 'GH', color: '#24292f' },
-  figma: { label: 'Figma', short: 'F', color: '#a259ff' },
-  gdrive: { label: 'Google Drive', short: 'D', color: '#1a73e8' },
-  discord: { label: 'Discord', short: 'DC', color: '#5865f2' },
-  etc: { label: '링크', short: '🔗', color: '#8b95a7' },
+// 색은 테마 팔레트 안에서 (글자는 흰색)
+  notion: { label: 'Notion', short: 'N', color: '#000000' },
+  github: { label: 'GitHub', short: 'GH', color: '#0a369d' },
+  figma: { label: 'Figma', short: 'F', color: '#5e7ce2' },
+  gdrive: { label: 'Google Drive', short: 'D', color: '#4472ca' },
+  discord: { label: 'Discord', short: 'DC', color: '#5e7ce2' },
+  etc: { label: '링크', short: '🔗', color: '#92b4f4' },
 };
 
 const hostOf = (url) => {
