@@ -28,6 +28,8 @@ rooms ─┬─< members
 | `features` | TEXT NOT NULL | 켜진 기능 JSON 배열. 예: `["schedule","links","notion","discord"]` |
 | `notion_url` | TEXT | 노션 임베드 주소 |
 | `discord_webhook_url` | TEXT | 디스코드 웹훅 주소 (응답에는 가린 값만 보냄) |
+| `pinned_poll_id` | INTEGER FK → polls | 방 홈에 크게 고정한 투표 (투표 삭제 시 NULL) |
+| `calendar_key` | TEXT | 캘린더 구독 주소의 비밀키 (처음 필요할 때 만듦, 방장이 새로 만들 수 있음) |
 | `created_at` | DATETIME | 생성 시각 |
 
 ## 2. `members` 방 멤버

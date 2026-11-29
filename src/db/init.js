@@ -11,6 +11,7 @@ const SCHEMA = `
     notion_url          TEXT,
     discord_webhook_url TEXT,
     pinned_poll_id      INTEGER REFERENCES polls (id) ON DELETE SET NULL, -- 방 홈에 고정한 투표
+    calendar_key        TEXT,                                               -- 캘린더 구독 주소의 비밀키 (처음 필요할 때 만듦)
     created_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 
@@ -106,6 +107,11 @@ const MIGRATIONS = [
     table: 'rooms',
     column: 'pinned_poll_id',
     sql: 'ALTER TABLE rooms ADD COLUMN pinned_poll_id INTEGER REFERENCES polls (id) ON DELETE SET NULL',
+  },
+  {
+    table: 'rooms',
+    column: 'calendar_key',
+    sql: 'ALTER TABLE rooms ADD COLUMN calendar_key TEXT',
   },
 ];
 

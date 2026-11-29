@@ -252,6 +252,31 @@ async function main() {
   check('추천 1순위 = 둘 다 되는 날 (하루 전체)', top?.start === `${manyDays[30]}T00:00` && top?.end === `${manyDays[30]}T24:00` && top?.count === 2, r.data.recommendations);
   r = await call('POST', `/polls/${datePoll.id}/confirm`, { token: adminToken, body: { start: `${manyDays[30]}T00:00`, end: `${manyDays[30]}T24:00` } });
   check('날짜로 확정', r.status === 200 && r.data.poll?.confirmedStart === `${manyDays[30]}T00:00` && r.data.poll?.confirmedEnd === `${manyDays[30]}T24:00`, r.data);
+
+  console.log('\n[캘린더 구독 (.ics)]');
+  const ROOT = BASE.replace(/\/api$/, '');
+  r = await call('GET', `/rooms/${roomId}`, { token: memberToken });
+  const calPath = r.data.calendarPath;
+  check('방 상세에 구독 주소가 있다', typeof calPath === 'string' && calPath.includes('/calendar.ics?key='), calPath);
+  let res = await fetch(`${ROOT}/api/rooms/${roomId}/calendar.ics`);
+  check('키 없이 → 404', res.status === 404, res.status);
+  res = await fetch(`${ROOT}/api/rooms/${roomId}/calendar.ics?key=wrongkey`);
+  check('틀린 키 → 404', res.status === 404, res.status);
+  res = await fetch(ROOT + calPath);
+  const ics = await res.text();
+  check('맞는 키 → text/calendar', res.status === 200 && res.headers.get('content-type').startsWith('text/calendar') && ics.startsWith('BEGIN:VCALENDAR'), res.status);
+  const dayStamp = manyDays[30].replace(/-/g, '');
+  check('날짜만 확정 일정 → 종일 일정', ics.includes(`DTSTART;VALUE=DATE:${dayStamp}`) && ics.includes('SUMMARY:송년회'), ics.slice(0, 400));
+  check('모든 줄이 75바이트 이하 + CRLF', ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75) && !/[^\r]\n/.test(ics));
+  r = await call('POST', `/rooms/${roomId}/calendar/reset`, { token: memberToken });
+  check('멤버는 키 재발급 못 함 → 403', r.status === 403, r.data);
+  r = await call('POST', `/rooms/${roomId}/calendar/reset`, { token: adminToken });
+  check('방장 키 재발급 → 새 주소', r.status === 200 && r.data.calendarPath !== calPath, r.data);
+  res = await fetch(ROOT + calPath);
+  check('예전 구독 주소 → 404', res.status === 404, res.status);
+  res = await fetch(ROOT + r.data.calendarPath);
+  check('새 구독 주소 → 200', res.status === 200, res.status);
+
   r = await call('DELETE', `/polls/${datePoll.id}`, { token: adminToken });
 
   console.log('\n[멤버 내보내기 / 삭제]');

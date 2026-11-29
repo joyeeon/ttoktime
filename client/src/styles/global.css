@@ -418,6 +418,19 @@ a.list-item:hover strong { color: var(--color-primary); }
 .pin-btn:disabled { cursor: wait; }
 @media (max-width: 480px) { .pin-text { display: none; } }
 
+/* ── 캘린더 연동 ─────────────── */
+.cal-sub { display: grid; gap: 8px; margin: 10px 0 4px; padding: 14px; border-radius: var(--radius-sm); background: rgb(160 221 255 / 0.18); border: 1.5px solid var(--tone-100); }
+.cal-sub-title { margin: 0; font-weight: 800; }
+.cal-sub .hint { margin: 0; }
+.link-button { justify-self: start; border: 0; background: none; padding: 0; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.gcal-btn {
+  flex: none; display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px;
+  border: 1.5px solid var(--tone-100); background: #fff; color: #000; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+.gcal-btn:hover { border-color: var(--tone-700); }
+.confirmed-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.confirmed-row .confirmed-banner { margin: 0; }
+
 .featured-poll {
   padding: 16px; border-radius: calc(var(--radius) + 6px);
   background: rgb(160 221 255 / 0.25); border: 2px solid var(--tone-100);

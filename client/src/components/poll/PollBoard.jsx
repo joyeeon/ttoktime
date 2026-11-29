@@ -11,6 +11,7 @@ import AdminPanel from './AdminPanel.jsx';
 import RecommendationList from './RecommendationList.jsx';
 import { usePollRealtime } from '../../hooks/useRealtime.js';
 import { avatarStyle } from '../../lib/avatar.js';
+import { googleAddUrl } from '../../lib/calendar.js';
 
 // 실시간 연결이 끊겼을 때만 쓰는 대체 새로고침 간격
 const FALLBACK_REFRESH_MS = 10_000;
@@ -193,7 +194,19 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
           <h1 className="page-title">{poll.title}</h1>
         )}
         <p className="muted">{formatPollDates(poll)}</p>
-        {confirmed && <p className="confirmed-banner">📌 {formatRange(confirmed.start, confirmed.end)} 로 확정됐어요</p>}
+        {confirmed && (
+          <div className="confirmed-row">
+            <p className="confirmed-banner">📌 {formatRange(confirmed.start, confirmed.end)} 로 확정됐어요</p>
+            <a
+              className="gcal-btn"
+              href={googleAddUrl({ title: poll.title, start: confirmed.start, end: confirmed.end, details: `똑타임 일정\n${window.location.origin}/r/${roomId}/p/${poll.id}` })}
+              target="_blank"
+              rel="noreferrer"
+            >
+              ＋ 구글 캘린더에 추가
+            </a>
+          </div>
+        )}
         {poll.status === 'closed' && <p className="muted">마감된 투표예요.</p>}
       </header>
 

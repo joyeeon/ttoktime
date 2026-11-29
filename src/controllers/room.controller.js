@@ -7,6 +7,7 @@ const v = require('../utils/validate');
 const { signRoomToken } = require('../middlewares/auth');
 const realtime = require('../socket/realtime');
 const discord = require('../services/discord');
+const calendar = require('./calendar.controller');
 
 // 지금 만들 수 있는 방 타입 (couple 은 추후 확장)
 const ROOM_TYPES = ['team', 'meetup'];
@@ -204,6 +205,8 @@ async function getRoom(req, res) {
     [room.id]
   );
   const featured = await pickFeaturedPoll(room);
+  // 캘린더 구독 주소 (방 멤버에게만 보이는 값이라 방 상세에서 줌)
+  const calendarPath = calendar.calendarPath(room.id, await calendar.ensureCalendarKey(room));
 
   res.json({
     success: true,
@@ -213,6 +216,7 @@ async function getRoom(req, res) {
     upcoming: upcoming.map((p) => ({ pollId: p.id, title: p.title, start: p.confirmed_start, end: p.confirmed_end })),
     openPollCount,
     featured,
+    calendarPath,
   });
 }
 

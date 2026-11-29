@@ -2,6 +2,7 @@ const express = require('express');
 const room = require('../controllers/room.controller');
 const poll = require('../controllers/poll.controller');
 const link = require('../controllers/link.controller');
+const calendar = require('../controllers/calendar.controller');
 const { authenticate, requireAdmin } = require('../middlewares/auth');
 const rateLimit = require('../middlewares/rateLimit');
 const { asyncHandler } = require('../utils/httpError');
@@ -23,6 +24,8 @@ const joinLimiter = rateLimit({
 router.post('/', createLimiter, asyncHandler(room.createRoom));
 router.get('/:roomId/public', asyncHandler(room.getPublicRoom));
 router.post('/:roomId/join', joinLimiter, asyncHandler(room.joinRoom));
+// 캘린더 앱이 읽어 가는 구독 주소 (토큰 대신 주소 안의 비밀키로 확인)
+router.get('/:roomId/calendar.ics', asyncHandler(calendar.getCalendarFeed));
 
 // 방 멤버만
 router.get('/:roomId', auth, asyncHandler(room.getRoom));
@@ -42,5 +45,6 @@ router.patch('/:roomId', auth, requireAdmin, asyncHandler(room.updateRoom));
 router.delete('/:roomId', auth, requireAdmin, asyncHandler(room.deleteRoom));
 router.delete('/:roomId/members/:memberId', auth, requireAdmin, asyncHandler(room.removeMember));
 router.post('/:roomId/discord/test', auth, requireAdmin, asyncHandler(room.testDiscord));
+router.post('/:roomId/calendar/reset', auth, requireAdmin, asyncHandler(calendar.resetCalendarKey));
 
 module.exports = router;

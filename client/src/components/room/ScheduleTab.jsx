@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { api } from '../../api/client.js';
 import { formatPollDates, formatRange, POLL_STATUS_LABEL } from '../../lib/format.js';
 import CreatePollForm from '../CreatePollForm.jsx';
+import CalendarSubscribe from './CalendarSubscribe.jsx';
+import { googleAddUrl } from '../../lib/calendar.js';
 import { useRoomEvents } from '../../hooks/useRealtime.js';
 
 export default function ScheduleTab({ roomId, data, onRoomChanged }) {
@@ -10,6 +12,7 @@ export default function ScheduleTab({ roomId, data, onRoomChanged }) {
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
   const [pinBusy, setPinBusy] = useState(false);
+  const [calOpen, setCalOpen] = useState(false); // 📅 캘린더 구독 안내 열기
   const isAdmin = data.me.role === 'admin';
   const pinnedId = data.room.pinnedPollId ?? null;
 
@@ -59,12 +62,21 @@ export default function ScheduleTab({ roomId, data, onRoomChanged }) {
           <h2 className="card-title">다가오는 일정</h2>
           <ul className="list">
             {data.upcoming.map((u) => (
-              <li key={u.pollId}>
+              <li key={u.pollId} className="list-row">
                 <Link to={`/r/${roomId}/p/${u.pollId}`} className="list-item">
                   <span className="dot dot-confirmed" aria-hidden />
                   <strong className="grow">{u.title}</strong>
                   <span className="confirmed-date">{formatRange(u.start, u.end)}</span>
                 </Link>
+                <a
+                  className="gcal-btn"
+                  href={googleAddUrl({ title: u.title, start: u.start, end: u.end, details: `${data.room.name} · 똑타임\n${window.location.origin}/r/${roomId}/p/${u.pollId}` })}
+                  target="_blank"
+                  rel="noreferrer"
+                  title="구글 캘린더에 이 일정 추가"
+                >
+                  ＋<span className="pin-text"> 구글 캘린더</span>
+                </a>
               </li>
             ))}
           </ul>
@@ -74,8 +86,14 @@ export default function ScheduleTab({ roomId, data, onRoomChanged }) {
       <section className="card">
         <div className="card-head">
           <h2 className="card-title">일정 투표</h2>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreating(true)}>+ 새 투표</button>
+          <span className="actions">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCalOpen((v) => !v)} aria-expanded={calOpen} aria-controls="cal-sub" title="캘린더 구독">
+              📅<span className="pin-text"> 캘린더 구독</span>
+            </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setCreating(true)}>+ 새 투표</button>
+          </span>
         </div>
+        {calOpen && <CalendarSubscribe roomId={roomId} calendarPath={data.calendarPath} isAdmin={isAdmin} onChanged={onRoomChanged} />}
 
         {error && <p className="error">{error}</p>}
         {!polls && !error && <p className="muted">불러오는 중…</p>}
