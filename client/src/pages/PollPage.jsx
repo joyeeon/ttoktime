@@ -7,6 +7,7 @@ import AvailabilityGrid from '../components/poll/AvailabilityGrid.jsx';
 import GroupGrid from '../components/poll/GroupGrid.jsx';
 import SlotDetail from '../components/poll/SlotDetail.jsx';
 import AdminPanel from '../components/poll/AdminPanel.jsx';
+import RecommendationList from '../components/poll/RecommendationList.jsx';
 import { usePollRealtime } from '../hooks/useRealtime.js';
 
 // 실시간 연결이 끊겼을 때만 쓰는 대체 새로고침 간격
@@ -25,6 +26,9 @@ export default function PollPage() {
   const mineLoaded = useRef(false);
   const mineRef = useRef({}); // 저장할 때 쓸 최신 내 응답 (state 는 다음 렌더링 때 바뀌어서 ref 에도 보관)
   const saveSeq = useRef(0);
+  const [recos, setRecos] = useState(null); // 스마트 추천 결과
+  const [recoVersion, setRecoVersion] = useState(0); // 응답이 바뀔 때마다 +1 → 추천 다시 계산
+  const [confirming, setConfirming] = useState(false);
   const dataRef = useRef(null); // 실시간 이벤트 처리할 때 최신 data 를 보기 위해
   const noticeTimer = useRef(null);
 
@@ -69,11 +73,13 @@ export default function PollPage() {
         return;
       }
       setData((d) => ({ ...d, responses: { ...d.responses, [memberId]: slots } }));
+      setRecoVersion((n) => n + 1);
     },
     // 방장이 확정 / 다시 열기 / 마감
     onPollUpdated: (poll) => {
       const prev = dataRef.current?.poll;
       setData((d) => (d ? { ...d, poll } : d));
+      setRecoVersion((n) => n + 1);
       if (prev && prev.status !== poll.status) {
         if (poll.status === 'confirmed') showNotice(`📌 ${formatRange(poll.confirmedStart, poll.confirmedEnd)} 로 확정됐어요`);
         else if (poll.status === 'open') showNotice('투표가 다시 열렸어요. 시간을 바꿀 수 있어요.');
@@ -109,6 +115,7 @@ export default function PollPage() {
       try {
         await api.put(`/polls/${pollId}/availability`, { slots }, { roomId });
         if (seq === saveSeq.current) setSaveState('saved');
+        setRecoVersion((n) => n + 1); // 내 응답이 바뀌었으니 추천도 다시
       } catch (err) {
         if (seq === saveSeq.current) setSaveState('error');
         if (err.status === 409) load(); // 그 사이 방장이 확정/마감함
@@ -116,6 +123,30 @@ export default function PollPage() {
     },
     [roomId, pollId, load]
   );
+
+  // 추천 다시 받기. 여러 사람이 연달아 칠해도 요청이 몰리지 않게 0.4초 모았다가 한 번만
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      api
+        .get(`/polls/${pollId}/recommendations`, { roomId })
+        .then(setRecos)
+        .catch(() => {}); // 추천은 부가 기능이라 실패해도 화면은 그대로
+    }, recoVersion === 0 ? 0 : 400);
+    return () => clearTimeout(timer);
+  }, [roomId, pollId, recoVersion]);
+
+  // 추천 항목의 "확정" 버튼 (방장)
+  async function confirmRecommendation(r) {
+    setConfirming(true);
+    try {
+      await api.post(`/polls/${pollId}/confirm`, { start: r.start, end: r.end }, { roomId });
+      await load();
+    } catch (err) {
+      showNotice(err.message);
+    } finally {
+      setConfirming(false);
+    }
+  }
 
   // 그리드 계산 (data 나 내 응답이 바뀔 때만 다시 계산)
   const grid = useMemo(() => {
@@ -177,6 +208,25 @@ export default function PollPage() {
         })}
         <small className="muted">{grid.answered.length}/{members.length}명 응답</small>
       </div>
+
+      <section className="card">
+        <div className="card-head">
+          <h2 className="card-title">✨ 추천 시간</h2>
+          <small className="muted">많이 모이는 순</small>
+        </div>
+        <RecommendationList
+          data={recos}
+          members={members}
+          isAdmin={me.role === 'admin'}
+          canConfirm={editable}
+          busy={confirming}
+          onSelect={(slot) => {
+            setSelected(slot);
+            setView('group'); // 폰에서는 전체 현황으로 넘어가서 보여주기
+          }}
+          onConfirm={confirmRecommendation}
+        />
+      </section>
 
       {/* 좁은 화면: 내 시간 / 전체 현황 전환 */}
       <div className="segmented view-switch">

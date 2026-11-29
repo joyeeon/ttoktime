@@ -151,6 +151,17 @@ async function main() {
   r = await call('GET', `/rooms/${roomId}/polls`, { token: memberToken });
   check('투표 목록 → 응답자 수 2', r.status === 200 && r.data.polls?.[0]?.respondentCount === 2, r.data);
 
+  console.log('\n[스마트 추천]');
+  // 방장: 19, 20, 21시 / 멤버: 19, 20시 / 최소 2시간 / 필수: 방장
+  r = await call('GET', `/polls/${pollId}/recommendations`, { token: memberToken });
+  const recos = r.data.recommendations || [];
+  check('1순위: 19~21시, 2명 모두', r.status === 200 && recos[0]?.start === `${d1}T19:00` && recos[0]?.end === `${d1}T21:00` && recos[0]?.count === 2, recos);
+  check('2순위: 20~22시, 1명 (멤버는 21시 안 됨)', recos[1]?.start === `${d1}T20:00` && recos[1]?.count === 1 && recos[1]?.missingIds?.length === 2, recos);
+  check('필수 참석자(방장)가 안 되는 18~20시는 제외', !recos.some((x) => x.start === `${d1}T18:00`), recos);
+  check('조건 함께 응답 (최소 2시간, 필수 1명)', r.data.conditions?.minDurationMinutes === 120 && r.data.conditions?.requiredMemberIds?.length === 1, r.data.conditions);
+  r = await call('GET', `/polls/${pollId}/recommendations`, { token: outsiderToken });
+  check('다른 방 사람 추천 조회 → 403', r.status === 403, r.data);
+
   r = await call('GET', '/polls/999999', { token: memberToken });
   check('없는 투표 → 404', r.status === 404, r.data);
 

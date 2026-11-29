@@ -14,6 +14,7 @@ router.param('pollId', (req, res, next, pollId) => {
 
 // 방 멤버만
 router.get('/:pollId', auth, asyncHandler(poll.getPoll));
+router.get('/:pollId/recommendations', auth, asyncHandler(poll.getRecommendations));
 router.put('/:pollId/availability', auth, asyncHandler(poll.saveAvailability));
 
 // 방장만

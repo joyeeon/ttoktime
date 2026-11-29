@@ -4,6 +4,7 @@ const { toMinutes, fromMinutes, splitSlot, buildSlots } = require('../utils/time
 const v = require('../utils/validate');
 const { serializeMember } = require('./room.controller');
 const realtime = require('../socket/realtime');
+const { recommend } = require('../utils/recommend');
 
 // 투표 칸은 1시간 단위로 고정 (회의 일정은 정각 단위로 잡는 경우가 대부분이라 단순하게)
 const SLOT_MINUTES = 60;
@@ -157,6 +158,40 @@ async function getPoll(req, res) {
   });
 }
 
+// GET /api/polls/:pollId/recommendations  스마트 시간 추천 (utils/recommend.js)
+async function getRecommendations(req, res) {
+  const poll = req.poll;
+  const [members, required, rows] = await Promise.all([
+    db.all('SELECT id FROM members WHERE room_id = ? ORDER BY id', [poll.room_id]),
+    db.all('SELECT member_id FROM poll_required_members WHERE poll_id = ?', [poll.id]),
+    db.all('SELECT member_id, slot, level FROM availabilities WHERE poll_id = ?', [poll.id]),
+  ]);
+
+  const responses = {};
+  for (const r of rows) {
+    if (!responses[r.member_id]) responses[r.member_id] = {};
+    responses[r.member_id][r.slot] = r.level;
+  }
+
+  const recommendations = recommend({
+    ...pollGrid(poll),
+    minDurationMinutes: poll.min_duration_minutes,
+    memberIds: members.map((m) => m.id),
+    requiredIds: required.map((r) => r.member_id),
+    responses,
+  });
+
+  res.json({
+    success: true,
+    conditions: {
+      minDurationMinutes: poll.min_duration_minutes || poll.slot_minutes,
+      requiredMemberIds: required.map((r) => r.member_id),
+    },
+    respondentCount: Object.keys(responses).length,
+    recommendations,
+  });
+}
+
 // PUT /api/polls/:pollId/availability  내 가능 시간 저장 (전체 덮어쓰기)
 // body: { slots: { "2026-11-27T19:00": 2, "2026-11-27T20:00": 2, ... } }  2 = 가능, 없거나 0 = 불가
 // ('애매' 단계는 쓰지 않음: 확실히 되는 시간만 받아서 추천과 확정을 단순하고 정확하게)
@@ -271,6 +306,7 @@ module.exports = {
   listPolls,
   createPoll,
   getPoll,
+  getRecommendations,
   saveAvailability,
   confirmPoll,
   reopenPoll,
