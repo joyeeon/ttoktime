@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, roomToken } from '../../api/client.js';
 import { removeRecentRoom } from '../../lib/recentRooms.js';
+import { extractNotionUrl } from '../../lib/notion.js';
 
 const OPTIONAL_FEATURES = [
   { key: 'links', label: '링크보드' },
@@ -54,7 +55,7 @@ export default function SettingsTab({ roomId, data, onChanged }) {
 
   function handleSubmit(e) {
     e.preventDefault();
-    const patch = { name, notionUrl: notionUrl.trim() || null, features };
+    const patch = { name, notionUrl: extractNotionUrl(notionUrl) || null, features };
     if (webhook.trim()) patch.discordWebhookUrl = webhook.trim();
     save(patch, '저장했어요.');
   }
