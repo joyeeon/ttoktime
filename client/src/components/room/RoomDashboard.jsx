@@ -2,27 +2,31 @@ import { useState } from 'react';
 import { ROOM_TYPE_LABEL } from '../../lib/format.js';
 import { avatarStyle } from '../../lib/avatar.js';
 import InviteCard from './InviteCard.jsx';
-import ScheduleTab from './ScheduleTab.jsx';
-import QuickLinks from './QuickLinks.jsx';
+import WorkspacePanel from './WorkspacePanel.jsx';
 import FeaturedPoll from './FeaturedPoll.jsx';
-import LinksTab from './LinksTab.jsx';
-import NotionTab from './NotionTab.jsx';
+import ScheduleTab from './ScheduleTab.jsx';
 import SettingsTab from './SettingsTab.jsx';
 
-// 방에 들어온 뒤 보이는 화면. 방의 features 목록을 보고 탭을 만듭니다.
-// → 나중에 커플용 'memories' 탭도 여기 한 줄만 추가하면 됩니다.
+/**
+ * 방에 들어온 뒤 보이는 화면. 탭 없이 한 화면에
+ *   방 이름 / 멤버 → 초대 링크 → [링크 | 노션] 영역 → 고정·가까운 투표 → 일정 투표 목록
+ * 방장 설정은 위쪽 "⚙ 설정" 버튼으로 따로 열기
+ * (방의 features 목록으로 링크/노션 영역을 켜고 끔 → 나중에 커플용 기능도 같은 방식으로 추가)
+ */
 export default function RoomDashboard({ roomId, data, onReload, onLeave }) {
   const { room, me, members } = data;
+  const [showSettings, setShowSettings] = useState(false);
+  const isAdmin = me.role === 'admin';
 
-  const tabs = [
-    { key: 'schedule', label: '홈' }, // 바로가기 + 고정/가까운 투표 + 투표 목록
-    room.features.includes('links') && { key: 'links', label: '링크' },
-    room.features.includes('notion') && { key: 'notion', label: '노션' },
-    me.role === 'admin' && { key: 'settings', label: '설정' },
-  ].filter(Boolean);
-
-  const [active, setActive] = useState('schedule');
-  const current = tabs.some((t) => t.key === active) ? active : 'schedule';
+  if (showSettings && isAdmin) {
+    return (
+      <div className="stack">
+        <button type="button" className="back plain-button" onClick={() => setShowSettings(false)}>‹ 방으로</button>
+        <h1 className="page-title">{room.name} 설정</h1>
+        <SettingsTab roomId={roomId} data={data} onChanged={onReload} />
+      </div>
+    );
+  }
 
   return (
     <div className="stack">
@@ -31,6 +35,9 @@ export default function RoomDashboard({ roomId, data, onReload, onLeave }) {
           <p className="eyebrow">{ROOM_TYPE_LABEL[room.type]}</p>
           <h1 className="page-title">{room.name}</h1>
         </div>
+        {isAdmin && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowSettings(true)}>⚙ 설정</button>
+        )}
         <button type="button" className="btn btn-ghost btn-sm" onClick={onLeave}>나가기</button>
       </header>
 
@@ -45,24 +52,10 @@ export default function RoomDashboard({ roomId, data, onReload, onLeave }) {
 
       <InviteCard roomId={roomId} />
 
-      <nav className="tabs" role="tablist">
-        {tabs.map((t) => (
-          <button key={t.key} role="tab" aria-selected={current === t.key} className={`tab ${current === t.key ? 'is-active' : ''}`} onClick={() => setActive(t.key)}>
-            {t.label}
-          </button>
-        ))}
-      </nav>
+      <WorkspacePanel roomId={roomId} room={room} me={me} onChanged={onReload} />
 
-      {current === 'schedule' && (
-        <div className="stack">
-          <QuickLinks roomId={roomId} room={room} onOpenTab={setActive} />
-          <FeaturedPoll roomId={roomId} featured={data.featured} me={me} onChanged={onReload} />
-          <ScheduleTab roomId={roomId} data={data} onRoomChanged={onReload} />
-        </div>
-      )}
-      {current === 'links' && <LinksTab roomId={roomId} me={me} />}
-      {current === 'notion' && <NotionTab roomId={roomId} room={room} me={me} onChanged={onReload} />}
-      {current === 'settings' && <SettingsTab roomId={roomId} data={data} onChanged={onReload} />}
+      <FeaturedPoll roomId={roomId} featured={data.featured} me={me} onChanged={onReload} />
+      <ScheduleTab roomId={roomId} data={data} onRoomChanged={onReload} />
     </div>
   );
 }

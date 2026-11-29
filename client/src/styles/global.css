@@ -373,23 +373,7 @@ a.list-item:hover strong { color: var(--color-primary); }
 .notion-frame { border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; background: #fff; box-shadow: var(--shadow); }
 .notion-frame iframe { display: block; width: 100%; height: min(75vh, 900px); border: 0; }
 
-/* ── 방 홈: 바로가기 / 고정 투표 ─────────────── */
-.quick-links { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
-.quick-links::-webkit-scrollbar { display: none; }
-.quick-chip {
-  flex: none; display: inline-flex; align-items: center; gap: 8px; max-width: 220px;
-  min-height: 40px; padding: 0 14px 0 6px; border-radius: 999px;
-  background: #fff; border: 1px solid var(--color-border); color: var(--color-text);
-  text-decoration: none; font-weight: 600; font-size: 14px; cursor: pointer;
-}
-.quick-chip:hover { border-color: var(--tone-700); }
-.quick-chip.more { padding: 0 14px; color: var(--tone-900); border-style: dashed; }
-.quick-icon {
-  flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--tone-100); color: #000; font-size: 11px; font-weight: 800;
-}
-.quick-chip.notion .quick-icon { background: #000; color: #fff; }
-.quick-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ── 방 홈: 고정 / 가까운 투표 ─────────────── */
 
 .featured-poll {
   padding: 16px; border-radius: calc(var(--radius) + 6px);
@@ -403,3 +387,21 @@ a.list-item:hover strong { color: var(--color-primary); }
 .poll-page.is-embedded .page-title { font-size: 21px; }
 .poll-columns.group-only { grid-template-columns: 1fr !important; }
 .poll-columns.group-only .poll-group { display: flex !important; }
+
+/* ── 링크 / 노션 영역 (초대 카드와 일정 사이) ─────── */
+.workspace { gap: 14px; }
+.workspace.is-collapsed { padding-bottom: 14px; padding-top: 14px; }
+.workspace-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.workspace-switch { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--color-primary-weak); }
+.workspace-tab {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px 0 6px;
+  border: 0; border-radius: 999px; background: transparent; cursor: pointer; font-weight: 700; font-size: 14px; color: var(--color-text-sub);
+}
+.workspace-tab.is-active { background: #fff; color: #000; box-shadow: 0 1px 4px rgb(98 76 171 / 0.18); }
+.workspace-icon {
+  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; font-weight: 800; background: var(--tone-100); color: #000;
+}
+.workspace-icon.notion { background: #000; color: #fff; }
+.notion-frame.compact iframe { height: min(60vh, 560px); }
+.plain-button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; align-self: flex-start; font: inherit; color: var(--tone-900); font-weight: 600; font-size: 14px; }

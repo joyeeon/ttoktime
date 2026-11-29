@@ -5,7 +5,8 @@ import { extractNotionUrl, notionEmbedInfo } from '../../lib/notion.js';
 // 웹에 게시된 노션 페이지(*.notion.site)만 화면 안에 띄울 수 있음 → 임베드용 주소(/ebd/페이지ID)로 바꿔서 iframe
 // notion.so 주소(게시 안 된 페이지)는 로그인한 사람만 볼 수 있어서 iframe 에 안 나옴 → 새 탭으로 열기 안내
 
-export default function NotionTab({ roomId, room, me, onChanged }) {
+// compact: 방 화면의 링크/노션 영역 안에 들어갈 때 (바깥 카드 없이, iframe 높이 낮게)
+export default function NotionTab({ roomId, room, me, onChanged, compact = false }) {
   const isAdmin = me.role === 'admin';
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
@@ -29,20 +30,20 @@ export default function NotionTab({ roomId, room, me, onChanged }) {
   if (!room.notionUrl) {
     if (!isAdmin) {
       return (
-        <section className="card">
+        <section className={compact ? '' : 'card'}>
           <p className="empty">방장이 아직 노션 페이지를 연결하지 않았어요.</p>
         </section>
       );
     }
     return (
       <form
-        className="card form"
+        className={compact ? 'form' : 'card form'}
         onSubmit={(e) => {
           e.preventDefault();
           save(extractNotionUrl(value)); // 노션의 <iframe> 코드를 통째로 붙여넣어도 주소만 꺼냄
         }}
       >
-        <h2 className="card-title">노션 페이지 연결</h2>
+        {!compact && <h2 className="card-title">노션 페이지 연결</h2>}
         <div className="link-add">
           <input value={value} onChange={(e) => setValue(e.target.value)} placeholder="게시된 주소 (https://xxx.notion.site/…) 또는 임베드 코드" required />
           <button className="btn btn-primary" disabled={saving}>연결</button>
@@ -68,7 +69,7 @@ export default function NotionTab({ roomId, room, me, onChanged }) {
       </div>
 
       {canEmbed ? (
-        <div className="notion-frame">
+        <div className={`notion-frame ${compact ? 'compact' : ''}`}>
           <iframe
             src={embedUrl}
             title="노션 페이지"
@@ -79,7 +80,7 @@ export default function NotionTab({ roomId, room, me, onChanged }) {
           />
         </div>
       ) : (
-        <section className="card">
+        <section className={compact ? 'stack-sm' : 'card'}>
           {reason === 'no-page-id' ? (
             <p>
               이 주소에서 <strong>노션 페이지 ID</strong>를 찾지 못했어요. 노션의 <strong>"이 페이지 임베드"</strong> 코드를 복사해서 다시 연결해 주세요.

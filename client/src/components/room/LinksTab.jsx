@@ -36,7 +36,8 @@ function LinkThumb({ imageUrl, service }) {
   );
 }
 
-export default function LinksTab({ roomId, me }) {
+// embedded: 방 화면의 링크/노션 영역 안에 들어갈 때 (바깥 카드 없이)
+export default function LinksTab({ roomId, me, embedded = false }) {
   const [links, setLinks] = useState(null);
   const [url, setUrl] = useState('');
   const [adding, setAdding] = useState(false);
@@ -87,8 +88,8 @@ export default function LinksTab({ roomId, me }) {
 
   return (
     <div className="stack">
-      <form className="card form" onSubmit={handleAdd}>
-        <h2 className="card-title">링크 추가</h2>
+      <form className={embedded ? 'form' : 'card form'} onSubmit={handleAdd}>
+        {!embedded && <h2 className="card-title">링크 추가</h2>}
         <div className="link-add">
           <input
             value={url}
