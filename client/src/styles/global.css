@@ -283,6 +283,31 @@ a.list-item:hover strong { color: var(--color-primary); }
 .legend-swatch.low { background: rgb(var(--color-heat) / 0.2); }
 .legend-swatch.high { background: rgb(var(--color-heat) / 0.93); }
 
+/* ── 날짜만 투표: 달력 모양 그리드 ─────────────── */
+.date-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; user-select: none; -webkit-user-select: none; max-width: 520px; }
+.date-grid.editable { touch-action: none; cursor: pointer; }
+.date-grid.editable.is-disabled { cursor: default; touch-action: auto; }
+.date-grid-head { text-align: center; font-size: 12px; font-weight: 700; color: var(--color-text-sub); padding-bottom: 2px; }
+.date-grid-head.sun { color: var(--rose); }
+.date-grid-head.sat { color: var(--tone-700); }
+.date-cell {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  aspect-ratio: 1 / 0.82; min-height: 38px; border-radius: 10px; border: 0; padding: 0;
+  font: inherit; font-size: 14px; font-weight: 700; color: #000; background: #fff;
+}
+.date-cell.is-off { color: rgb(0 0 0 / 0.22); font-weight: 500; background: transparent; }
+.date-cell.is-candidate { box-shadow: inset 0 0 0 1.5px var(--tone-100); }
+.date-cell.is-candidate.is-on { background: var(--color-available); box-shadow: none; }
+.date-grid.is-disabled .date-cell.is-candidate { opacity: 0.7; }
+.date-cell.heat { cursor: pointer; background: rgb(var(--color-heat) / calc(var(--heat) * 0.9 + 0.03)); }
+.date-cell.heat.is-dark { color: #fff; }
+.date-cell.heat.is-everyone { box-shadow: inset 0 0 0 2px var(--tone-300); }
+.date-cell.heat.is-selected { outline: 3px solid var(--color-primary); outline-offset: 1px; z-index: 1; }
+.date-cell.heat.is-confirmed { box-shadow: inset 0 0 0 3px var(--rose); }
+.date-count { font-size: 10px; font-weight: 700; opacity: 0.85; }
+.mode-switch { margin-bottom: 2px; }
+.mode-switch .segment { justify-items: start; }
+
 .slot-detail { display: grid; gap: 6px; padding: 12px; border-radius: var(--radius-sm); background: var(--color-bg); font-size: 14px; }
 .name-row { display: flex; gap: 10px; }
 .name-label { flex: none; width: 56px; font-weight: 700; }

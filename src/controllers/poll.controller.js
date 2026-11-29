@@ -12,6 +12,11 @@ const reminders = require('../services/reminders');
 // 투표 칸은 1시간 단위로 고정 (회의 일정은 정각 단위로 잡는 경우가 대부분이라 단순하게)
 const SLOT_MINUTES = 60;
 const MAX_DATES = 14;
+// "날짜만 투표": 하루 전체를 한 칸(1440분)으로 봄 → 칸이 적어서 날짜를 더 많이(두 달치) 고를 수 있음
+// 칸 계산/저장/추천/확정 로직은 시간 투표와 똑같이 재사용 (칸 이름: '2026-12-05T00:00')
+const DAY_MINUTES = 24 * 60;
+const MAX_DATES_DATE_MODE = 62;
+const isDateMode = (p) => p.slot_minutes === DAY_MINUTES;
 const INSERT_CHUNK = 300; // 한 번의 INSERT 에 넣을 최대 행 수
 
 // ── 응답 모양 만들기 ─────────────────────────────
@@ -21,6 +26,7 @@ function serializePoll(p) {
     id: p.id,
     roomId: p.room_id,
     title: p.title,
+    mode: isDateMode(p) ? 'date' : 'time', // time = 시간까지, date = 날짜만
     dates: JSON.parse(p.dates),
     startTime: p.start_time,
     endTime: p.end_time,
@@ -88,14 +94,20 @@ async function createPoll(req, res) {
 
   const title = v.text(body.title, '투표 제목', { max: 40 });
 
-  // 후보 날짜: 1~14개, 중복 제거, 날짜순 정렬
+  const mode = body.mode ?? 'time';
+  if (mode !== 'time' && mode !== 'date') throw new HttpError(400, '투표 방식이 올바르지 않아요.');
+  const dateMode = mode === 'date';
+
+  // 후보 날짜: 시간 투표 1~14개 / 날짜만 투표 1~62개, 중복 제거, 날짜순 정렬
   if (!Array.isArray(body.dates) || body.dates.length === 0) throw new HttpError(400, '후보 날짜를 하나 이상 골라 주세요.');
   const dates = [...new Set(body.dates.map((d) => v.date(d, '후보 날짜')))].sort();
-  if (dates.length > MAX_DATES) throw new HttpError(400, `후보 날짜는 최대 ${MAX_DATES}개까지 고를 수 있어요.`);
+  const maxDates = dateMode ? MAX_DATES_DATE_MODE : MAX_DATES;
+  if (dates.length > maxDates) throw new HttpError(400, `후보 날짜는 최대 ${maxDates}개까지 고를 수 있어요.`);
 
-  const startTime = v.time(body.startTime ?? '09:00', '시작 시각');
-  const endTime = v.time(body.endTime ?? '24:00', '끝 시각');
-  const slotMinutes = SLOT_MINUTES;
+  // 날짜만 투표는 시간 범위를 받지 않고 00:00~24:00 한 칸으로 고정
+  const startTime = dateMode ? '00:00' : v.time(body.startTime ?? '09:00', '시작 시각');
+  const endTime = dateMode ? '24:00' : v.time(body.endTime ?? '24:00', '끝 시각');
+  const slotMinutes = dateMode ? DAY_MINUTES : SLOT_MINUTES;
 
   const start = toMinutes(startTime);
   const end = toMinutes(endTime);
@@ -106,7 +118,7 @@ async function createPoll(req, res) {
 
   // 최소 연속 시간 (추천 기능용, 선택)
   let minDuration = null;
-  if (body.minDurationMinutes !== undefined && body.minDurationMinutes !== null) {
+  if (!dateMode && body.minDurationMinutes !== undefined && body.minDurationMinutes !== null) {
     minDuration = v.int(body.minDurationMinutes, '최소 연속 시간', { min: slotMinutes, max: end - start });
     if (minDuration % slotMinutes !== 0) throw new HttpError(400, '최소 연속 시간은 1시간 단위로 정해 주세요.');
   }

@@ -8,10 +8,13 @@ import InlineTitle from './InlineTitle.jsx';
 // 00:00 ~ 24:00, 1시간 단위 (투표 칸은 1시간 고정)
 const HOURS = Array.from({ length: 25 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
 const DURATIONS = [60, 120, 180, 240];
+// 후보 날짜 최대 개수: 시간까지 정하면 칸이 많아서 14개, 날짜만 정하면 두 달치 62개 (서버와 같음)
+const MAX_DATES = { time: 14, date: 62 };
 
 export default function CreatePollForm({ roomId, members, defaultTitle, onCancel }) {
   const navigate = useNavigate();
   const [title, setTitle] = useState(defaultTitle);
+  const [mode, setMode] = useState('time'); // time = 시간까지 / date = 날짜만
   const [dates, setDates] = useState([]);
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('22:00');
@@ -27,7 +30,8 @@ export default function CreatePollForm({ roomId, members, defaultTitle, onCancel
     e.preventDefault();
     setError('');
     if (dates.length === 0) return setError('달력에서 후보 날짜를 하나 이상 골라 주세요.');
-    if (startTime >= endTime) return setError('끝 시각은 시작 시각보다 늦어야 해요.');
+    if (mode === 'time' && startTime >= endTime) return setError('끝 시각은 시작 시각보다 늦어야 해요.');
+    if (dates.length > MAX_DATES[mode]) return setError(`시간까지 정하는 투표는 날짜를 ${MAX_DATES.time}개까지 고를 수 있어요. 날짜를 줄이거나 "날짜만"으로 바꿔 주세요.`);
 
     setSubmitting(true);
     try {
@@ -35,10 +39,13 @@ export default function CreatePollForm({ roomId, members, defaultTitle, onCancel
         `/rooms/${roomId}/polls`,
         {
           title: title.trim() || defaultTitle,
+          mode,
           dates,
-          startTime,
-          endTime,
-          minDurationMinutes: minDuration ? Number(minDuration) : null,
+          ...(mode === 'time' && {
+            startTime,
+            endTime,
+            minDurationMinutes: minDuration ? Number(minDuration) : null,
+          }),
           requiredMemberIds: required,
         },
         { roomId }
@@ -55,12 +62,36 @@ export default function CreatePollForm({ roomId, members, defaultTitle, onCancel
       <p className="eyebrow">새 일정 투표</p>
       <InlineTitle value={title} onChange={setTitle} placeholder={defaultTitle} />
 
-      <div className="field">
-        <span>후보 날짜 <small className="muted">({dates.length}/14)</small></span>
-        <MiniCalendar selected={dates} onChange={setDates} />
-        {dates.length > 0 && <p className="hint">{dates.map(formatDate).join(', ')}</p>}
+      <div className="segmented mode-switch" role="radiogroup" aria-label="투표 방식">
+        {[
+          { value: 'time', label: '⏰ 시간까지', desc: '회의처럼 몇 시에 할지까지' },
+          { value: 'date', label: '📅 날짜만', desc: '약속처럼 무슨 날인지만 (두 달까지)' },
+        ].map((o) => (
+          <label key={o.value} className={`segment ${mode === o.value ? 'is-active' : ''}`}>
+            <input type="radio" name="poll-mode" value={o.value} checked={mode === o.value} onChange={() => setMode(o.value)} />
+            <strong>{o.label}</strong>
+            <small>{o.desc}</small>
+          </label>
+        ))}
       </div>
 
+      <div className="field">
+        <span>
+          후보 날짜{' '}
+          <small className={dates.length > MAX_DATES[mode] ? 'error' : 'muted'}>({dates.length}/{MAX_DATES[mode]})</small>
+        </span>
+        <MiniCalendar selected={dates} onChange={setDates} maxSelect={MAX_DATES.date} />
+        {dates.length > 0 && (
+          <p className="hint">
+            {dates.length <= 6
+              ? dates.map(formatDate).join(', ')
+              : `${formatDate(dates[0])} ~ ${formatDate(dates[dates.length - 1])} 중 ${dates.length}일`}
+          </p>
+        )}
+      </div>
+
+      {mode === 'time' && (
+      <>
       <div className="field-row">
         <label className="field">
           <span>하루 시작</span>
@@ -76,9 +107,12 @@ export default function CreatePollForm({ roomId, members, defaultTitle, onCancel
         </label>
       </div>
       <p className="hint">시간은 1시간 단위로 칠해요.</p>
+      </>
+      )}
 
       <details className="advanced">
         <summary>추천 조건 (선택)</summary>
+        {mode === 'time' && (
         <label className="field">
           <span>최소 연속 시간</span>
           <select value={minDuration} onChange={(e) => setMinDuration(e.target.value)}>
@@ -88,6 +122,7 @@ export default function CreatePollForm({ roomId, members, defaultTitle, onCancel
             ))}
           </select>
         </label>
+        )}
         <div className="field">
           <span>꼭 와야 하는 사람</span>
           <div className="chips">

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { api } from '../../api/client.js';
-import { formatDate, formatRange, POLL_STATUS_LABEL } from '../../lib/format.js';
+import { formatPollDates, formatRange, POLL_STATUS_LABEL } from '../../lib/format.js';
 import { buildTimes, respondentIds, summarize } from '../../lib/pollGrid.js';
 import AvailabilityGrid from './AvailabilityGrid.jsx';
 import GroupGrid from './GroupGrid.jsx';
+import DateGrid from './DateGrid.jsx';
 import SlotDetail from './SlotDetail.jsx';
 import AdminPanel from './AdminPanel.jsx';
 import RecommendationList from './RecommendationList.jsx';
@@ -175,6 +176,7 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
   const editable = poll.status === 'open';
   const confirmed = poll.status === 'confirmed' ? { start: poll.confirmedStart, end: poll.confirmedEnd } : null;
   const groupOnly = embedded && poll.status !== 'open'; // 방 홈에서 확정/마감된 투표는 전체 현황만
+  const dateMode = poll.mode === 'date'; // 날짜만 투표 → 달력 모양 그리드
 
   return (
     <div className={`stack poll-page ${embedded ? 'is-embedded' : ''}`}>
@@ -190,9 +192,7 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
         ) : (
           <h1 className="page-title">{poll.title}</h1>
         )}
-        <p className="muted">
-          {poll.dates.map(formatDate).join(', ')} · {poll.startTime}~{poll.endTime}
-        </p>
+        <p className="muted">{formatPollDates(poll)}</p>
         {confirmed && <p className="confirmed-banner">📌 {formatRange(confirmed.start, confirmed.end)} 로 확정됐어요</p>}
         {poll.status === 'closed' && <p className="muted">마감된 투표예요.</p>}
       </header>
@@ -227,7 +227,7 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
       {!groupOnly && (
       <section className="card">
         <div className="card-head">
-          <h2 className="card-title">✨ 추천 시간</h2>
+          <h2 className="card-title">✨ {dateMode ? '추천 날짜' : '추천 시간'}</h2>
           <small className="muted">많이 모이는 순</small>
         </div>
         <RecommendationList
@@ -236,6 +236,7 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
           isAdmin={me.role === 'admin'}
           canConfirm={editable}
           busy={confirming}
+          dateMode={dateMode}
           onSelect={(slot) => {
             setSelected(slot);
             setView('group'); // 폰에서는 전체 현황으로 넘어가서 보여주기
@@ -248,7 +249,7 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
       {/* 좁은 화면: 내 시간 / 전체 현황 전환 */}
       {!groupOnly && (
         <div className="segmented view-switch">
-          <button type="button" className={`segment ${view === 'mine' ? 'is-active' : ''}`} onClick={() => setView('mine')}>내 시간 입력</button>
+          <button type="button" className={`segment ${view === 'mine' ? 'is-active' : ''}`} onClick={() => setView('mine')}>{dateMode ? '내 날짜 입력' : '내 시간 입력'}</button>
           <button type="button" className={`segment ${view === 'group' ? 'is-active' : ''}`} onClick={() => setView('group')}>전체 현황</button>
         </div>
       )}
@@ -257,16 +258,29 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
         {!groupOnly && (
         <section className="card poll-mine">
           <div className="card-head">
-            <h2 className="card-title">{me.nickname}님의 시간</h2>
+            <h2 className="card-title">{me.nickname}님의 {dateMode ? '날짜' : '시간'}</h2>
             <SaveBadge state={saveState} />
           </div>
           {editable ? (
             <p className="hint">
-              <span className="legend-swatch yes" /> 되는 시간을 드래그해서 칠하세요. 칠한 칸에서 다시 드래그하면 지워져요.
+              <span className="legend-swatch yes" />{' '}
+              {dateMode
+                ? '되는 날을 누르거나 드래그해서 칠하세요. 칠한 날을 다시 누르면 지워져요.'
+                : '되는 시간을 드래그해서 칠하세요. 칠한 칸에서 다시 드래그하면 지워져요.'}
             </p>
           ) : (
             <p className="hint">{poll.status === 'confirmed' ? '확정된 투표라 더 이상 바꿀 수 없어요.' : '마감된 투표예요.'}</p>
           )}
+          {dateMode ? (
+            <DateGrid
+              mode="edit"
+              dates={poll.dates}
+              value={mine}
+              onChange={updateMine}
+              onCommit={() => save(mineRef.current)}
+              disabled={!editable}
+            />
+          ) : (
           <AvailabilityGrid
             dates={poll.dates}
             times={grid.times}
@@ -277,6 +291,7 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
             brush={2}
             disabled={!editable}
           />
+          )}
         </section>
         )}
 
@@ -287,6 +302,17 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
               <i className="legend-swatch low" />적음 <i className="legend-swatch high" />많음
             </span>
           </div>
+          {dateMode ? (
+            <DateGrid
+              mode="group"
+              dates={poll.dates}
+              summary={grid.summary}
+              total={members.length}
+              selected={selected}
+              confirmed={confirmed}
+              onSelect={setSelected}
+            />
+          ) : (
           <GroupGrid
             dates={poll.dates}
             times={grid.times}
@@ -297,6 +323,7 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
             confirmed={confirmed}
             onSelect={setSelected}
           />
+          )}
           <SlotDetail slot={selected} slotMinutes={poll.slotMinutes} summary={grid.summary} members={members} />
         </section>
       </div>

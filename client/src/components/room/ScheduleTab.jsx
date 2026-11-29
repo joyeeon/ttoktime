@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client.js';
-import { formatDate, formatRange, POLL_STATUS_LABEL } from '../../lib/format.js';
+import { formatPollDates, formatRange, POLL_STATUS_LABEL } from '../../lib/format.js';
 import CreatePollForm from '../CreatePollForm.jsx';
 import { useRoomEvents } from '../../hooks/useRealtime.js';
 
@@ -93,7 +93,7 @@ export default function ScheduleTab({ roomId, data, onRoomChanged }) {
                       <small className="block confirmed-date">📌 {formatRange(p.confirmedStart, p.confirmedEnd)}</small>
                     ) : (
                       <small className="muted block">
-                        {`${formatDate(p.dates[0])}${p.dates.length > 1 ? ` 외 ${p.dates.length - 1}일` : ''} · ${p.startTime}~${p.endTime}`}
+                        {formatPollDates(p)}
                       </small>
                     )}
                   </span>

@@ -6,7 +6,11 @@ function formatDate(ymd) {
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${WEEKDAYS[d.getUTCDay()]})`;
 }
 
+// 하루 전체(00:00~24:00, 날짜만 투표)면 날짜만 보여줌
 function formatRange(start, end) {
+  if (start.slice(11) === '00:00' && end.slice(11) === '24:00' && start.slice(0, 10) === end.slice(0, 10)) {
+    return `${formatDate(start.slice(0, 10))} 하루`;
+  }
   return `${formatDate(start.slice(0, 10))} ${start.slice(11)}~${end.slice(11)}`;
 }
 

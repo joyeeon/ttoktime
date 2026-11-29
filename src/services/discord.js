@@ -63,7 +63,7 @@ function pollCreatedMessage(room, poll, baseUrl, creatorName) {
         color: COLORS.created,
         fields: [
           { name: '후보 날짜', value: formatDates(JSON.parse(poll.dates)), inline: true },
-          { name: '시간', value: `${poll.start_time}~${poll.end_time}`, inline: true },
+          { name: '시간', value: poll.slot_minutes === 24 * 60 ? '날짜만 정해요' : `${poll.start_time}~${poll.end_time}`, inline: true },
         ],
         footer: { text: room.name },
       },

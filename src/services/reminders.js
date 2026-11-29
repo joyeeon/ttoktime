@@ -14,6 +14,8 @@ const KINDS = [
   { kind: '1d', minutesBefore: 24 * 60 },
   { kind: '1h', minutesBefore: 60 },
 ];
+// 날짜만 투표는 시작이 그날 00:00 이라 "하루 전 / 1시간 전"이 한밤중이 됨 → 전날 오전 9시에 한 번만
+const DATE_MODE_KINDS = [{ kind: '1d', minutesBefore: 15 * 60 }];
 
 // 일정 확정 시 호출: 기존 예약 지우고 새로 만들기 (이미 지난 시각의 알림은 만들지 않음)
 async function scheduleReminders(poll) {
@@ -21,7 +23,8 @@ async function scheduleReminders(poll) {
   if (poll.status !== 'confirmed' || !poll.confirmed_start) return [];
   const now = nowKST();
   const created = [];
-  for (const { kind, minutesBefore } of KINDS) {
+  const kinds = poll.slot_minutes === 24 * 60 ? DATE_MODE_KINDS : KINDS;
+  for (const { kind, minutesBefore } of kinds) {
     const fireAt = shiftKST(poll.confirmed_start, -minutesBefore);
     if (fireAt <= now) continue; // 예) 3시간 뒤 일정이면 "하루 전" 알림은 의미 없음
     await db.run('INSERT INTO reminders (poll_id, kind, fire_at) VALUES (?, ?, ?)', [poll.id, kind, fireAt]);

@@ -41,8 +41,16 @@ export default function AdminPanel({ roomId, poll, selected, onChanged }) {
     }
   }
 
+  const dateMode = poll.mode === 'date';
+  // 날짜만 투표는 그날 하루 전체(00:00~24:00)로 확정
   const confirm = () =>
-    run(() => api.post(`/polls/${poll.id}/confirm`, { start: `${date}T${start}`, end: `${date}T${end}` }, { roomId }));
+    run(() =>
+      api.post(
+        `/polls/${poll.id}/confirm`,
+        dateMode ? { start: `${date}T00:00`, end: `${date}T24:00` } : { start: `${date}T${start}`, end: `${date}T${end}` },
+        { roomId }
+      )
+    );
   const reopen = () => run(() => api.post(`/polls/${poll.id}/reopen`, {}, { roomId }));
   const close = () => {
     if (window.confirm('확정하지 않고 투표를 마감할까요?')) run(() => api.post(`/polls/${poll.id}/close`, {}, { roomId }));
@@ -68,6 +76,8 @@ export default function AdminPanel({ roomId, poll, selected, onChanged }) {
                 {poll.dates.map((d) => <option key={d} value={d}>{formatDate(d)}</option>)}
               </select>
             </label>
+            {!dateMode && (
+            <>
             <label className="field">
               <span>시작</span>
               <select
@@ -87,9 +97,11 @@ export default function AdminPanel({ roomId, poll, selected, onChanged }) {
                 {endOptions.map((t) => <option key={t}>{t}</option>)}
               </select>
             </label>
+            </>
+            )}
           </div>
           <button type="button" className="btn btn-primary btn-block" onClick={confirm} disabled={busy}>
-            {formatDate(date)} {start}~{end} 로 확정
+            {dateMode ? `${formatDate(date)} 로 확정` : `${formatDate(date)} ${start}~${end} 로 확정`}
           </button>
         </>
       )}

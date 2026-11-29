@@ -20,8 +20,19 @@ export function formatDate(ymd) {
 }
 
 // ('2026-11-27T19:00', '2026-11-27T21:00') → '11/27(금) 19:00~21:00'
+// 하루 전체(00:00~24:00, 날짜만 투표) → '11/27(금) 하루'
 export function formatRange(start, end) {
+  if (start.slice(11) === '00:00' && end.slice(11) === '24:00' && start.slice(0, 10) === end.slice(0, 10)) {
+    return `${formatDate(start.slice(0, 10))} 하루`;
+  }
   return `${formatDate(start.slice(0, 10))} ${start.slice(11)}~${end.slice(11)}`;
+}
+
+// 투표의 후보 날짜 요약. 날짜가 많으면(날짜만 투표) 처음~끝 + 개수로 줄여서
+export function formatPollDates(poll) {
+  const { dates } = poll;
+  const text = dates.length <= 4 ? dates.map(formatDate).join(', ') : `${formatDate(dates[0])} ~ ${formatDate(dates[dates.length - 1])} 중 ${dates.length}일`;
+  return poll.mode === 'date' ? `${text} · 날짜만` : `${text} · ${poll.startTime}~${poll.endTime}`;
 }
 
 // 30 → '30분', 90 → '1시간 30분'

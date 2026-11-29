@@ -231,6 +231,29 @@ async function main() {
   check('고정 해제 → 크게 보일 투표 없음', r.data.featured === null, r.data.featured);
   await call('PATCH', `/rooms/${roomId}`, { token: adminToken, body: { pinnedPollId: pollId } });
 
+  console.log('\n[날짜만 투표]');
+  const manyDays = Array.from({ length: 40 }, (_, i) => day(i + 1));
+  r = await call('POST', `/rooms/${roomId}/polls`, { token: memberToken, body: { title: '송년회', mode: 'time', dates: manyDays } });
+  check('시간 투표는 날짜 15개 이상 → 400', r.status === 400, r.data);
+  r = await call('POST', `/rooms/${roomId}/polls`, { token: memberToken, body: { title: '송년회', mode: 'date', dates: manyDays, startTime: '18:00', endTime: '20:00' } });
+  const datePoll = r.data.poll;
+  check('날짜만 투표: 날짜 40개 가능, 시간은 하루 한 칸으로 고정', r.status === 201 && datePoll?.mode === 'date' && datePoll.dates.length === 40 && datePoll.slotMinutes === 1440 && datePoll.startTime === '00:00' && datePoll.endTime === '24:00', datePoll);
+  r = await call('POST', `/rooms/${roomId}/polls`, { token: memberToken, body: { title: 'x', mode: 'date', dates: Array.from({ length: 63 }, (_, i) => day(i + 1)) } });
+  check('날짜만 투표도 63개 이상 → 400', r.status === 400, r.data);
+  r = await call('POST', `/rooms/${roomId}/polls`, { token: memberToken, body: { title: 'x', mode: 'week', dates: [d1] } });
+  check('없는 투표 방식 → 400', r.status === 400, r.data);
+  r = await call('PUT', `/polls/${datePoll.id}/availability`, { token: memberToken, body: { slots: { [`${manyDays[2]}T19:00`]: 2 } } });
+  check('날짜만 투표에 시간 칸 저장 → 400', r.status === 400, r.data);
+  r = await call('PUT', `/polls/${datePoll.id}/availability`, { token: memberToken, body: { slots: { [`${manyDays[2]}T00:00`]: 2, [`${manyDays[30]}T00:00`]: 2 } } });
+  check('날짜 칸 저장', r.status === 200 && r.data.saved === 2, r.data);
+  r = await call('PUT', `/polls/${datePoll.id}/availability`, { token: adminToken, body: { slots: { [`${manyDays[30]}T00:00`]: 2 } } });
+  r = await call('GET', `/polls/${datePoll.id}/recommendations`, { token: adminToken });
+  const top = r.data.recommendations?.[0];
+  check('추천 1순위 = 둘 다 되는 날 (하루 전체)', top?.start === `${manyDays[30]}T00:00` && top?.end === `${manyDays[30]}T24:00` && top?.count === 2, r.data.recommendations);
+  r = await call('POST', `/polls/${datePoll.id}/confirm`, { token: adminToken, body: { start: `${manyDays[30]}T00:00`, end: `${manyDays[30]}T24:00` } });
+  check('날짜로 확정', r.status === 200 && r.data.poll?.confirmedStart === `${manyDays[30]}T00:00` && r.data.poll?.confirmedEnd === `${manyDays[30]}T24:00`, r.data);
+  r = await call('DELETE', `/polls/${datePoll.id}`, { token: adminToken });
+
   console.log('\n[멤버 내보내기 / 삭제]');
   r = await call('DELETE', `/rooms/${roomId}/members/${adminId}`, { token: adminToken });
   check('자기 자신 내보내기 → 400', r.status === 400, r.data);
