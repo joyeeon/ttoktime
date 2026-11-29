@@ -10,6 +10,7 @@ const SCHEMA = `
     features            TEXT NOT NULL DEFAULT '["schedule"]',
     notion_url          TEXT,
     discord_webhook_url TEXT,
+    pinned_poll_id      INTEGER REFERENCES polls (id) ON DELETE SET NULL, -- 방 홈에 고정한 투표
     created_at          DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
 
@@ -99,9 +100,29 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS idx_reminders_pending  ON reminders (sent_at, fire_at);
 `;
 
+// 이미 만들어진 DB 에 새 컬럼 추가 (CREATE TABLE IF NOT EXISTS 는 기존 테이블을 바꾸지 않아서)
+const MIGRATIONS = [
+  {
+    table: 'rooms',
+    column: 'pinned_poll_id',
+    sql: 'ALTER TABLE rooms ADD COLUMN pinned_poll_id INTEGER REFERENCES polls (id) ON DELETE SET NULL',
+  },
+];
+
+async function migrate() {
+  for (const m of MIGRATIONS) {
+    const columns = await db.all(`PRAGMA table_info(${m.table})`);
+    if (!columns.some((c) => c.name === m.column)) {
+      await db.exec(m.sql);
+      console.log(`🔧 DB 업데이트: ${m.table}.${m.column} 추가`);
+    }
+  }
+}
+
 async function initDB() {
   console.log('📦 데이터베이스 스키마 확인 중...');
   await db.exec(SCHEMA);
+  await migrate();
   const tables = await db.all(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
   );

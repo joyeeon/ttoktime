@@ -3,6 +3,8 @@ import { ROOM_TYPE_LABEL } from '../../lib/format.js';
 import { avatarStyle } from '../../lib/avatar.js';
 import InviteCard from './InviteCard.jsx';
 import ScheduleTab from './ScheduleTab.jsx';
+import QuickLinks from './QuickLinks.jsx';
+import FeaturedPoll from './FeaturedPoll.jsx';
 import LinksTab from './LinksTab.jsx';
 import NotionTab from './NotionTab.jsx';
 import SettingsTab from './SettingsTab.jsx';
@@ -13,7 +15,7 @@ export default function RoomDashboard({ roomId, data, onReload, onLeave }) {
   const { room, me, members } = data;
 
   const tabs = [
-    { key: 'schedule', label: '일정' },
+    { key: 'schedule', label: '홈' }, // 바로가기 + 고정/가까운 투표 + 투표 목록
     room.features.includes('links') && { key: 'links', label: '링크' },
     room.features.includes('notion') && { key: 'notion', label: '노션' },
     me.role === 'admin' && { key: 'settings', label: '설정' },
@@ -51,7 +53,13 @@ export default function RoomDashboard({ roomId, data, onReload, onLeave }) {
         ))}
       </nav>
 
-      {current === 'schedule' && <ScheduleTab roomId={roomId} data={data} onRoomChanged={onReload} />}
+      {current === 'schedule' && (
+        <div className="stack">
+          <QuickLinks roomId={roomId} room={room} onOpenTab={setActive} />
+          <FeaturedPoll roomId={roomId} featured={data.featured} me={me} onChanged={onReload} />
+          <ScheduleTab roomId={roomId} data={data} onRoomChanged={onReload} />
+        </div>
+      )}
       {current === 'links' && <LinksTab roomId={roomId} me={me} />}
       {current === 'notion' && <NotionTab roomId={roomId} room={room} me={me} onChanged={onReload} />}
       {current === 'settings' && <SettingsTab roomId={roomId} data={data} onChanged={onReload} />}

@@ -208,6 +208,22 @@ async function main() {
   r = await call('PATCH', `/rooms/${roomId}`, { token: adminToken, body: { notionUrl: 'https://team4.notion.site/Page-abc123' } });
   check('게시된 노션 주소 등록', r.status === 200 && r.data.room?.notionUrl === 'https://team4.notion.site/Page-abc123', r.data);
 
+  console.log('\n[방 홈: 고정 / 가장 가까운 투표]');
+  r = await call('GET', `/rooms/${roomId}`, { token: memberToken });
+  check('마감된 투표만 있으면 홈에 크게 보일 투표 없음', r.status === 200 && r.data.featured === null, r.data.featured);
+  r = await call('POST', `/rooms/${roomId}/polls`, { token: memberToken, body: { title: '다음 회의', dates: [d2], startTime: '18:00', endTime: '20:00' } });
+  const nextPollId = r.data.poll?.id;
+  r = await call('GET', `/rooms/${roomId}`, { token: memberToken });
+  check('진행 중 투표가 생기면 "가장 가까운 투표"로 선택', r.data.featured?.pollId === nextPollId && r.data.featured?.reason === 'nearest', r.data.featured);
+  r = await call('PATCH', `/rooms/${roomId}`, { token: memberToken, body: { pinnedPollId: pollId } });
+  check('멤버는 투표 고정 못 함 → 403', r.status === 403, r.data);
+  r = await call('PATCH', `/rooms/${roomId}`, { token: adminToken, body: { pinnedPollId: 999999 } });
+  check('없는/다른 방 투표 고정 → 400', r.status === 400, r.data);
+  r = await call('PATCH', `/rooms/${roomId}`, { token: adminToken, body: { pinnedPollId: pollId } });
+  check('방장이 투표 고정', r.status === 200 && r.data.room?.pinnedPollId === pollId, r.data.room);
+  r = await call('GET', `/rooms/${roomId}`, { token: memberToken });
+  check('고정한 투표가 가까운 투표보다 우선', r.data.featured?.pollId === pollId && r.data.featured?.reason === 'pinned', r.data.featured);
+
   console.log('\n[멤버 내보내기 / 삭제]');
   r = await call('DELETE', `/rooms/${roomId}/members/${adminId}`, { token: adminToken });
   check('자기 자신 내보내기 → 400', r.status === 400, r.data);
@@ -218,6 +234,8 @@ async function main() {
 
   r = await call('DELETE', `/polls/${pollId}`, { token: adminToken });
   check('투표 삭제 → 200', r.status === 200, r.data);
+  r = await call('GET', `/rooms/${roomId}`, { token: adminToken });
+  check('고정한 투표를 지우면 고정이 풀리고 가까운 투표로', r.data.room?.pinnedPollId === null && r.data.featured?.pollId === nextPollId, { room: r.data.room?.pinnedPollId, featured: r.data.featured });
   r = await call('DELETE', `/rooms/${roomId}`, { token: adminToken });
   check('방 삭제 → 200', r.status === 200, r.data);
   r = await call('GET', `/rooms/${roomId}/public`);

@@ -79,6 +79,11 @@ export default function ScheduleTab({ roomId, data, onRoomChanged }) {
                     </small>
                   </span>
                   <small className="muted">{p.respondentCount}/{data.members.length}명 응답</small>
+                  {data.featured?.pollId === p.id && (
+                    <span className="badge" title={data.featured.reason === 'pinned' ? '방 홈에 고정됨' : '가장 가까운 투표라 위에 크게 보여요'}>
+                      {data.featured.reason === 'pinned' ? '📌 고정' : '⏰ 위에 표시'}
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}
