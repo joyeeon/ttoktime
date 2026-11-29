@@ -16,7 +16,7 @@ const FALLBACK_REFRESH_MS = 10_000;
 
 /**
  * 일정 투표 한 개의 전체 화면 (추천, 내 시간 칠하기, 전체 현황, 방장 메뉴)
- * - 투표 화면(PollPage)과 방 홈의 "고정/가장 가까운 투표"(FeaturedPoll) 가 같이 씀
+ * - 투표 화면(PollPage)과 방 홈의 "고정한 투표"(FeaturedPoll) 가 같이 씀
  * - embedded = true (방 홈에 들어갈 때): 제목을 작게, 방장 메뉴 숨김,
  *   확정된 투표는 내 시간 없이 전체 현황만
  * - headerExtra: 제목 옆에 붙일 버튼 (고정 버튼, 크게 보기 등)

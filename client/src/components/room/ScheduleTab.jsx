@@ -9,6 +9,22 @@ export default function ScheduleTab({ roomId, data, onRoomChanged }) {
   const [polls, setPolls] = useState(null);
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
+  const [pinBusy, setPinBusy] = useState(false);
+  const isAdmin = data.me.role === 'admin';
+  const pinnedId = data.room.pinnedPollId ?? null;
+
+  // 📌 버튼: 이 투표를 방 홈 큰 영역에 고정 (이미 고정된 걸 누르면 해제). 고정은 방에 하나만
+  async function togglePin(pollId) {
+    setPinBusy(true);
+    try {
+      await api.patch(`/rooms/${roomId}`, { pinnedPollId: pinnedId === pollId ? null : pollId }, { roomId });
+      await onRoomChanged?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setPinBusy(false);
+    }
+  }
 
   const [version, setVersion] = useState(0); // 실시간 이벤트가 오면 +1 → 목록 다시 받기
 
@@ -66,8 +82,9 @@ export default function ScheduleTab({ roomId, data, onRoomChanged }) {
         {polls?.length === 0 && <p className="empty">아직 투표가 없어요. 첫 일정 투표를 만들어 보세요.</p>}
         {polls?.length > 0 && (
           <ul className="list">
-            {polls.map((p) => (
-              <li key={p.id}>
+            {/* 고정된 투표를 맨 위로 */}
+            {[...polls].sort((a, b) => (b.id === pinnedId) - (a.id === pinnedId)).map((p) => (
+              <li key={p.id} className={`list-row ${p.id === pinnedId ? 'is-pinned' : ''}`}>
                 <Link to={`/r/${roomId}/p/${p.id}`} className="list-item">
                   <span className={`badge badge-${p.status}`}>{POLL_STATUS_LABEL[p.status]}</span>
                   <span className="grow">
@@ -81,12 +98,20 @@ export default function ScheduleTab({ roomId, data, onRoomChanged }) {
                     )}
                   </span>
                   <small className="muted">{p.respondentCount}/{data.members.length}명 응답</small>
-                  {data.featured?.pollId === p.id && (
-                    <span className="badge" title={data.featured.reason === 'pinned' ? '방 홈에 고정됨' : '가장 가까운 투표라 위에 크게 보여요'}>
-                      {data.featured.reason === 'pinned' ? '📌 고정' : '⏰ 위에 표시'}
-                    </span>
-                  )}
+                  {!isAdmin && p.id === pinnedId && <span className="badge" title="방 홈 위에 크게 보여요">📌 고정</span>}
                 </Link>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    className={`pin-btn ${p.id === pinnedId ? 'is-on' : ''}`}
+                    onClick={() => togglePin(p.id)}
+                    disabled={pinBusy}
+                    aria-pressed={p.id === pinnedId}
+                    title={p.id === pinnedId ? '고정 해제' : '방 홈 위에 크게 고정'}
+                  >
+                    📌<span className="pin-text">{p.id === pinnedId ? '고정됨' : '고정'}</span>
+                  </button>
+                )}
               </li>
             ))}
           </ul>

@@ -4,20 +4,19 @@ import { api } from '../../api/client.js';
 import PollBoard from '../poll/PollBoard.jsx';
 
 /**
- * 방 홈의 큰 투표: 방장이 고정한 투표, 없으면 가장 가까운 투표
+ * 방 홈의 큰 투표: 방장이 투표 목록에서 📌 고정한 투표 하나 (고정 없으면 안 보임)
  * 들어가지 않아도 바로 시간 칠하기 + 전체 현황 (확정된 투표는 전체 현황만)
  */
 export default function FeaturedPoll({ roomId, featured, me, onChanged }) {
   const [busy, setBusy] = useState(false);
   if (!featured) return null;
 
-  const pinned = featured.reason === 'pinned';
   const isAdmin = me.role === 'admin';
 
   async function togglePin() {
     setBusy(true);
     try {
-      await api.patch(`/rooms/${roomId}`, { pinnedPollId: pinned ? null : featured.pollId }, { roomId });
+      await api.patch(`/rooms/${roomId}`, { pinnedPollId: null }, { roomId });
       await onChanged();
     } finally {
       setBusy(false);
@@ -34,10 +33,10 @@ export default function FeaturedPoll({ roomId, featured, me, onChanged }) {
         onDeleted={onChanged}
         headerExtra={
           <span className="featured-tools">
-            <span className="featured-label">{pinned ? '📌 고정된 투표' : '⏰ 가장 가까운 투표'}</span>
+            <span className="featured-label">📌 고정된 투표</span>
             {isAdmin && (
               <button type="button" className="btn btn-ghost btn-sm" onClick={togglePin} disabled={busy}>
-                {pinned ? '고정 해제' : '📌 고정'}
+                고정 해제
               </button>
             )}
             <Link to={`/r/${roomId}/p/${featured.pollId}`} className="btn btn-ghost btn-sm">크게 보기 ›</Link>

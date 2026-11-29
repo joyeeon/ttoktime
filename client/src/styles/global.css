@@ -378,7 +378,20 @@ a.list-item:hover strong { color: var(--color-primary); }
 .notion-frame { border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; background: #fff; box-shadow: var(--shadow); }
 .notion-frame iframe { display: block; width: 100%; height: min(75vh, 900px); border: 0; }
 
-/* ── 방 홈: 고정 / 가까운 투표 ─────────────── */
+/* ── 방 홈: 고정한 투표 ─────────────── */
+
+.list-row { display: flex; align-items: center; gap: 8px; }
+.list-row > .list-item { flex: 1; min-width: 0; }
+.list-row.is-pinned { background: rgb(160 221 255 / 0.2); border-radius: 10px; padding: 0 6px; }
+.pin-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px;
+  border: 1.5px solid var(--tone-100); border-radius: 999px; background: #fff; color: #000;
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; filter: grayscale(1); opacity: .75;
+}
+.pin-btn:hover { border-color: var(--tone-700); opacity: 1; filter: none; }
+.pin-btn.is-on { border-color: var(--tone-900); background: var(--tone-900); color: #fff; filter: none; opacity: 1; }
+.pin-btn:disabled { cursor: wait; }
+@media (max-width: 480px) { .pin-text { display: none; } }
 
 .featured-poll {
   padding: 16px; border-radius: calc(var(--radius) + 6px);

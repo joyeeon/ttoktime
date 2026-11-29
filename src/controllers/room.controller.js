@@ -216,29 +216,11 @@ async function getRoom(req, res) {
   });
 }
 
-// 방 홈에 크게 보여줄 투표 고르기
-// 1) 방장이 고정한 투표가 있으면 그것
-// 2) 없으면 "가장 가까운" 투표: 진행 중이면 아직 안 지난 첫 후보 날짜, 확정이면 확정 시작 시각 기준으로 가장 빠른 것
-// 3) 다 지난 투표만 있으면 없음(null)
+// 방 홈에 크게 보여줄 투표: 방장이 목록에서 고정한 투표 하나만 (없으면 null → 큰 영역 없음)
 async function pickFeaturedPoll(room) {
-  const polls = await db.all('SELECT id, status, dates, confirmed_start, confirmed_end FROM polls WHERE room_id = ?', [room.id]);
-  if (room.pinned_poll_id && polls.some((p) => p.id === room.pinned_poll_id)) {
-    return { pollId: room.pinned_poll_id, reason: 'pinned' };
-  }
-  const now = nowKST();
-  const today = now.slice(0, 10);
-  let best = null;
-  for (const p of polls) {
-    let when = null;
-    if (p.status === 'open') {
-      const next = parseJsonArray(p.dates).find((d) => d >= today);
-      if (next) when = `${next}T00:00`;
-    } else if (p.status === 'confirmed' && p.confirmed_end >= now) {
-      when = p.confirmed_start;
-    }
-    if (when && (!best || when < best.when || (when === best.when && p.id > best.id))) best = { id: p.id, when };
-  }
-  return best ? { pollId: best.id, reason: 'nearest' } : null;
+  if (!room.pinned_poll_id) return null;
+  const poll = await db.get('SELECT id FROM polls WHERE id = ? AND room_id = ?', [room.pinned_poll_id, room.id]);
+  return poll ? { pollId: poll.id, reason: 'pinned' } : null;
 }
 
 // PATCH /api/rooms/:roomId  방 설정 변경 (방장)
@@ -280,7 +262,7 @@ async function updateRoom(req, res) {
     params.push(url);
   }
 
-  // 방 홈에 고정할 투표 (null 이면 고정 해제 → 가장 가까운 투표가 보임)
+  // 방 홈에 고정할 투표 (null 이면 고정 해제 → 큰 투표 영역이 사라짐)
   if (body.pinnedPollId !== undefined) {
     let pinned = null;
     if (body.pinnedPollId !== null) {
