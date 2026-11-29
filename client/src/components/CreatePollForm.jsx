@@ -13,8 +13,8 @@ export default function CreatePollForm({ roomId, members, defaultTitle, onCancel
   const navigate = useNavigate();
   const [title, setTitle] = useState(defaultTitle);
   const [dates, setDates] = useState([]);
-  const [startTime, setStartTime] = useState('18:00');
-  const [endTime, setEndTime] = useState('23:00');
+  const [startTime, setStartTime] = useState('09:00');
+  const [endTime, setEndTime] = useState('22:00');
   const [minDuration, setMinDuration] = useState('');
   const [required, setRequired] = useState([]);
   const [error, setError] = useState('');
