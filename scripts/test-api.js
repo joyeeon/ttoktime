@@ -186,6 +186,28 @@ async function main() {
   r = await call('POST', `/polls/${pollId}/close`, { token: adminToken });
   check('마감 → closed', r.status === 200 && r.data.poll?.status === 'closed', r.data);
 
+  console.log('\n[링크보드 / 노션]');
+  r = await call('POST', `/rooms/${roomId}/links`, { token: adminToken, body: { url: 'https://github.com/joyeeon/ttoktime' } });
+  check('링크 추가 → 201, 서비스 자동 구분', r.status === 201 && r.data.link?.service === 'github', r.data);
+  const adminLinkId = r.data.link?.id;
+  r = await call('POST', `/rooms/${roomId}/links`, { token: memberToken, body: { url: 'http://169.254.169.254/latest/meta-data/' } });
+  check('내부 주소 링크: 저장은 되지만 미리보기는 차단', r.status === 201 && r.data.preview?.blocked === true && r.data.link?.title === '169.254.169.254', r.data);
+  const memberLinkId = r.data.link?.id;
+  r = await call('POST', `/rooms/${roomId}/links`, { token: memberToken, body: { url: 'javascript:alert(1)' } });
+  check('javascript: 링크 → 400', r.status === 400, r.data);
+  r = await call('GET', `/rooms/${roomId}/links`, { token: memberToken });
+  check('링크 목록 2개 (최근 것 먼저, 등록한 사람 이름)', r.data.links?.length === 2 && r.data.links[0].id === memberLinkId && r.data.links[0].createdByName === '민수', r.data);
+  r = await call('DELETE', `/links/${adminLinkId}`, { token: memberToken });
+  check('남이 올린 링크는 멤버가 못 지움 → 403', r.status === 403, r.data);
+  r = await call('DELETE', `/links/${adminLinkId}`, { token: outsiderToken });
+  check('다른 방 사람이 지우기 → 404', r.status === 404, r.data);
+  r = await call('DELETE', `/links/${memberLinkId}`, { token: adminToken });
+  check('방장은 남의 링크도 지울 수 있음', r.status === 200, r.data);
+  r = await call('PATCH', `/rooms/${roomId}`, { token: adminToken, body: { notionUrl: 'https://evil.com/notion.site' } });
+  check('노션이 아닌 주소 → 400', r.status === 400, r.data);
+  r = await call('PATCH', `/rooms/${roomId}`, { token: adminToken, body: { notionUrl: 'https://team4.notion.site/Page-abc123' } });
+  check('게시된 노션 주소 등록', r.status === 200 && r.data.room?.notionUrl === 'https://team4.notion.site/Page-abc123', r.data);
+
   console.log('\n[멤버 내보내기 / 삭제]');
   r = await call('DELETE', `/rooms/${roomId}/members/${adminId}`, { token: adminToken });
   check('자기 자신 내보내기 → 400', r.status === 400, r.data);

@@ -1,6 +1,7 @@
 const express = require('express');
 const room = require('../controllers/room.controller');
 const poll = require('../controllers/poll.controller');
+const link = require('../controllers/link.controller');
 const { authenticate, requireAdmin } = require('../middlewares/auth');
 const rateLimit = require('../middlewares/rateLimit');
 const { asyncHandler } = require('../utils/httpError');
@@ -27,6 +28,14 @@ router.post('/:roomId/join', joinLimiter, asyncHandler(room.joinRoom));
 router.get('/:roomId', auth, asyncHandler(room.getRoom));
 router.get('/:roomId/polls', auth, asyncHandler(poll.listPolls));
 router.post('/:roomId/polls', auth, asyncHandler(poll.createPoll));
+router.get('/:roomId/links', auth, asyncHandler(link.listLinks));
+// 링크 추가는 서버가 외부로 요청을 보내므로 남용 방지: 멤버 한 명당 10분에 30개
+router.post(
+  '/:roomId/links',
+  auth,
+  rateLimit({ windowMs: 10 * 60 * 1000, max: 30, key: (req) => `link:${req.member.id}`, message: '링크를 너무 많이 추가했어요. 잠시 후 다시 시도해 주세요.' }),
+  asyncHandler(link.createLink)
+);
 
 // 방장만
 router.patch('/:roomId', auth, requireAdmin, asyncHandler(room.updateRoom));

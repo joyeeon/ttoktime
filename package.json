@@ -12,7 +12,8 @@
     "db:init": "node src/db/init.js",
     "test:api": "node scripts/test-api.js",
     "test:realtime": "node scripts/test-realtime.js",
-    "test:discord": "node scripts/test-discord.js"
+    "test:discord": "node scripts/test-discord.js",
+    "test:links": "node scripts/test-links.js"
   },
   "engines": {
     "node": ">=18"

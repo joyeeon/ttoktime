@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { ROOM_TYPE_LABEL } from '../../lib/format.js';
 import InviteCard from './InviteCard.jsx';
 import ScheduleTab from './ScheduleTab.jsx';
+import LinksTab from './LinksTab.jsx';
+import NotionTab from './NotionTab.jsx';
 import SettingsTab from './SettingsTab.jsx';
-import PlaceholderTab from './PlaceholderTab.jsx';
 
 // 방에 들어온 뒤 보이는 화면. 방의 features 목록을 보고 탭을 만듭니다.
 // → 나중에 커플용 'memories' 탭도 여기 한 줄만 추가하면 됩니다.
@@ -50,8 +51,8 @@ export default function RoomDashboard({ roomId, data, onReload, onLeave }) {
       </nav>
 
       {current === 'schedule' && <ScheduleTab roomId={roomId} data={data} onRoomChanged={onReload} />}
-      {current === 'links' && <PlaceholderTab title="링크보드" step={10} />}
-      {current === 'notion' && <PlaceholderTab title="노션" step={11} />}
+      {current === 'links' && <LinksTab roomId={roomId} me={me} />}
+      {current === 'notion' && <NotionTab roomId={roomId} room={room} me={me} onChanged={onReload} />}
       {current === 'settings' && <SettingsTab roomId={roomId} data={data} onChanged={onReload} />}
     </div>
   );

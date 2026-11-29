@@ -178,6 +178,7 @@ async function joinRoom(req, res) {
   }
 
   const member = await db.get('SELECT * FROM members WHERE id = ?', [lastID]);
+  realtime.toRoom(room.id, 'room:updated', {}); // 다른 사람 화면의 멤버 목록 갱신
   res.status(201).json({
     success: true,
     isNew: true,
@@ -226,8 +227,17 @@ async function updateRoom(req, res) {
   }
 
   if (body.notionUrl !== undefined) {
+    let notionUrl = null;
+    if (body.notionUrl) {
+      notionUrl = v.httpUrl(body.notionUrl, '노션 주소');
+      const host = new URL(notionUrl).hostname;
+      const isNotion = host === 'notion.so' || host.endsWith('.notion.so') || host.endsWith('.notion.site');
+      if (!isNotion || !notionUrl.startsWith('https://')) {
+        throw new HttpError(400, '노션 페이지 주소(https://….notion.site 또는 notion.so)만 등록할 수 있어요.');
+      }
+    }
     sets.push('notion_url = ?');
-    params.push(body.notionUrl ? v.httpUrl(body.notionUrl, '노션 주소') : null);
+    params.push(notionUrl);
   }
 
   if (body.discordWebhookUrl !== undefined) {
@@ -249,12 +259,14 @@ async function updateRoom(req, res) {
     sets.push('features = ?');
     params.push(JSON.stringify(features));
   }
+  const changed = sets.length > 0;
 
   if (sets.length > 0) {
     await db.run(`UPDATE rooms SET ${sets.join(', ')} WHERE id = ?`, [...params, room.id]);
   }
 
   const updated = await findRoomOr404(room.id);
+  if (changed) realtime.toRoom(room.id, 'room:updated', {}); // 다른 사람 화면의 탭/노션도 갱신
   res.json({ success: true, room: serializeRoom(updated) });
 }
 
@@ -290,6 +302,7 @@ async function removeMember(req, res) {
 
   await db.run('DELETE FROM members WHERE id = ?', [memberId]);
   await realtime.disconnectMember(req.params.roomId, memberId); // 내보낸 사람의 실시간 연결도 끊기
+  realtime.toRoom(req.params.roomId, 'room:updated', {});
   res.json({ success: true });
 }
 

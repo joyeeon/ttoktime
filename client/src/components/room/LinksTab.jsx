@@ -1,0 +1,136 @@
+import { useEffect, useState } from 'react';
+import { api } from '../../api/client.js';
+import { useRoomEvents } from '../../hooks/useRealtime.js';
+
+// 서비스별 표시 (썸네일이 없을 때 아이콘 대신)
+const SERVICE = {
+  notion: { label: 'Notion', short: 'N', color: '#191919' },
+  github: { label: 'GitHub', short: 'GH', color: '#24292f' },
+  figma: { label: 'Figma', short: 'F', color: '#a259ff' },
+  gdrive: { label: 'Google Drive', short: 'D', color: '#1a73e8' },
+  discord: { label: 'Discord', short: 'DC', color: '#5865f2' },
+  etc: { label: '링크', short: '🔗', color: '#8b95a7' },
+};
+
+const hostOf = (url) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+};
+
+// 썸네일: 이미지가 없거나 불러오기 실패하면 서비스 아이콘으로
+function LinkThumb({ imageUrl, service }) {
+  const [failed, setFailed] = useState(false);
+  const showImage = imageUrl && !failed;
+  return (
+    <span className="link-thumb" style={showImage ? undefined : { background: service.color }}>
+      {showImage ? (
+        <img src={imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+      ) : (
+        <span>{service.short}</span>
+      )}
+    </span>
+  );
+}
+
+export default function LinksTab({ roomId, me }) {
+  const [links, setLinks] = useState(null);
+  const [url, setUrl] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState('');
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .get(`/rooms/${roomId}/links`, { roomId })
+      .then((res) => !cancelled && setLinks(res.links))
+      .catch((err) => !cancelled && setError(err.message));
+    return () => {
+      cancelled = true;
+    };
+  }, [roomId, version]);
+
+  // 다른 사람이 추가/삭제하면 바로 반영
+  const refresh = () => setVersion((n) => n + 1);
+  useRoomEvents(roomId, { 'link:created': refresh, 'link:deleted': refresh });
+
+  async function handleAdd(e) {
+    e.preventDefault();
+    setError('');
+    let value = url.trim();
+    if (value && !/^https?:\/\//i.test(value)) value = `https://${value}`; // "notion.so/…" 처럼 붙여넣어도 되게
+    setAdding(true);
+    try {
+      const res = await api.post(`/rooms/${roomId}/links`, { url: value }, { roomId });
+      setLinks((list) => [res.link, ...(list || []).filter((l) => l.id !== res.link.id)]);
+      setUrl('');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function handleDelete(link) {
+    if (!window.confirm(`"${link.title}" 링크를 지울까요?`)) return;
+    try {
+      await api.delete(`/links/${link.id}`, { roomId });
+      setLinks((list) => list.filter((l) => l.id !== link.id));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  return (
+    <div className="stack">
+      <form className="card form" onSubmit={handleAdd}>
+        <h2 className="card-title">링크 추가</h2>
+        <div className="link-add">
+          <input
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="노션, 구글 드라이브, 깃허브, 피그마 링크를 붙여넣으세요"
+            inputMode="url"
+            required
+          />
+          <button className="btn btn-primary" disabled={adding}>{adding ? '가져오는 중…' : '추가'}</button>
+        </div>
+        <p className="hint">제목과 썸네일은 자동으로 가져와요. 비공개 페이지는 주소만 저장돼요.</p>
+        {error && <p className="error">{error}</p>}
+      </form>
+
+      {!links && !error && <p className="muted">불러오는 중…</p>}
+      {links?.length === 0 && <p className="empty">아직 링크가 없어요. 팀이 자주 쓰는 링크를 모아두세요.</p>}
+
+      <ul className="link-grid">
+        {links?.map((l) => {
+          const service = SERVICE[l.service] || SERVICE.etc;
+          const canDelete = l.createdBy === me.id || me.role === 'admin';
+          return (
+            <li key={l.id} className="card link-card">
+              <a href={l.url} target="_blank" rel="noopener noreferrer" className="link-main">
+                <LinkThumb imageUrl={l.imageUrl} service={service} />
+                <span className="link-text">
+                  <strong>{l.title}</strong>
+                  {l.description && <small className="muted link-desc">{l.description}</small>}
+                  <small className="muted">
+                    {service.label === '링크' ? l.siteName || hostOf(l.url) : service.label}
+                    {l.createdByName && ` · ${l.createdByName}`}
+                  </small>
+                </span>
+              </a>
+              {canDelete && (
+                <button type="button" className="link-delete" onClick={() => handleDelete(l)} aria-label={`${l.title} 삭제`}>
+                  ✕
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

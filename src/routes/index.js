@@ -15,6 +15,6 @@ router.get(
 
 router.use('/rooms', require('./room.routes'));
 router.use('/polls', require('./poll.routes'));
-// router.use('/links', require('./link.routes'));   ← 10단계
+router.use('/links', require('./link.routes'));
 
 module.exports = router;

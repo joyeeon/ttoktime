@@ -82,6 +82,12 @@ npm run test:discord
 ```
 
 디스코드 알림 + 리마인더 17개 시나리오. 서버를 켤 필요 없이 스스로 테스트 서버와 가짜 디스코드를 띄워서 검사합니다 (실제 디스코드로는 보내지 않음).
+
+```bash
+npm run test:links
+```
+
+링크 미리보기 SSRF 방어 19개 시나리오: EC2 메타데이터(169.254.169.254), localhost, 사설망, IP 숫자/16진수 우회 주소 차단, 미리보기 정보 추출.
 배포한 서버를 검사하려면 주소를 넘겨주세요. (Windows PowerShell: `$env:BASE_URL="http://서버주소"; npm run test:api`)
 
 ## 실행 방법 (배포)

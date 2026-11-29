@@ -54,6 +54,7 @@ export default function RoomPage() {
 
   // 방장이 방을 삭제하면 (다른 사람 화면에서도) 바로 "방을 찾을 수 없어요"
   useRoomEvents(state.status === 'ready' ? roomId : null, {
+    'room:updated': () => load(), // 방장이 설정(이름, 탭, 노션)을 바꾸면 모두의 화면 갱신
     'room:deleted': () => {
       roomToken.remove(roomId);
       removeRecentRoom(roomId);
