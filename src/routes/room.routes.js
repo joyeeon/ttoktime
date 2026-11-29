@@ -32,5 +32,6 @@ router.post('/:roomId/polls', auth, asyncHandler(poll.createPoll));
 router.patch('/:roomId', auth, requireAdmin, asyncHandler(room.updateRoom));
 router.delete('/:roomId', auth, requireAdmin, asyncHandler(room.deleteRoom));
 router.delete('/:roomId/members/:memberId', auth, requireAdmin, asyncHandler(room.removeMember));
+router.post('/:roomId/discord/test', auth, requireAdmin, asyncHandler(room.testDiscord));
 
 module.exports = router;

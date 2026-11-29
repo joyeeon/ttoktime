@@ -76,6 +76,12 @@ npm run test:realtime
 ```
 
 실시간 협업(Socket.io) 18개 시나리오: 토큰 인증, 접속자 표시, 시간 칠하기 즉시 반영, 확정 알림, 내보낸 멤버 연결 끊기 등.
+
+```bash
+npm run test:discord
+```
+
+디스코드 알림 + 리마인더 17개 시나리오. 서버를 켤 필요 없이 스스로 테스트 서버와 가짜 디스코드를 띄워서 검사합니다 (실제 디스코드로는 보내지 않음).
 배포한 서버를 검사하려면 주소를 넘겨주세요. (Windows PowerShell: `$env:BASE_URL="http://서버주소"; npm run test:api`)
 
 ## 실행 방법 (배포)

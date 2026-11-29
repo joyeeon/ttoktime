@@ -312,3 +312,8 @@ a.list-item:hover strong { color: var(--color-primary); }
 .reco-people { display: block; margin-top: 2px; font-size: 13px; }
 .reco-count { font-weight: 700; color: var(--color-text-sub); }
 .reco-count.all { color: var(--color-success); }
+
+/* 설명 접기 (디스코드 웹훅 안내 등) */
+.howto { font-size: 14px; color: var(--color-text-sub); }
+.howto summary { cursor: pointer; font-weight: 600; }
+.howto ol { margin: 8px 0; padding-left: 20px; display: grid; gap: 4px; }

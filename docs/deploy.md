@@ -188,6 +188,9 @@ SECRET=$(node -e "console.log(require('crypto').randomBytes(48).toString('hex'))
 sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$SECRET/" .env
 grep JWT_SECRET .env        # 긴 랜덤 문자열이 들어갔는지 확인
 
+# 디스코드 알림 메시지에 들어갈 사이트 주소 (탄력적 IP 또는 도메인, 끝에 / 없이)
+sed -i "s#^PUBLIC_URL=.*#PUBLIC_URL=http://탄력적IP#" .env
+
 # 3) 패키지 설치 + React 빌드
 npm install
 npm run build               # client/dist 생성
@@ -221,6 +224,10 @@ $env:BASE_URL="http://탄력적IP"; npm run test:api
 → `❌ 0개 실패`면 배포 완료
 
 ---
+
+### 디스코드 알림 확인
+방 → 설정 탭 → 디스코드 웹훅 주소 등록 → **테스트 메시지 보내기** → 디스코드 채널에 메시지가 오면 성공.
+(EC2 → 디스코드로 나가는 요청이라 보안 그룹 **아웃바운드**가 열려 있어야 해요. 기본값이면 열려 있어요.)
 
 ## 9. 수정 반영하기
 

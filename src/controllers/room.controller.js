@@ -6,6 +6,7 @@ const { nowKST } = require('../utils/time');
 const v = require('../utils/validate');
 const { signRoomToken } = require('../middlewares/auth');
 const realtime = require('../socket/realtime');
+const discord = require('../services/discord');
 
 // 지금 만들 수 있는 방 타입 (couple 은 추후 확장)
 const ROOM_TYPES = ['team', 'meetup'];
@@ -257,6 +258,18 @@ async function updateRoom(req, res) {
   res.json({ success: true, room: serializeRoom(updated) });
 }
 
+// POST /api/rooms/:roomId/discord/test  디스코드 연결 테스트 메시지 (방장)
+async function testDiscord(req, res) {
+  const room = await findRoomOr404(req.params.roomId);
+  if (!room.discord_webhook_url) throw new HttpError(400, '먼저 디스코드 웹훅 주소를 등록해 주세요.');
+  const result = await discord.send(room.discord_webhook_url, discord.testMessage(room));
+  if (!result.ok) {
+    const reason = result.status === 404 || result.status === 401 ? '웹훅 주소가 삭제됐거나 잘못됐어요.' : result.error || '알 수 없는 오류';
+    throw new HttpError(502, `디스코드로 보내지 못했어요: ${reason}`);
+  }
+  res.json({ success: true });
+}
+
 // DELETE /api/rooms/:roomId  방 삭제 (방장) - 멤버, 투표, 링크도 함께 삭제(CASCADE)
 async function deleteRoom(req, res) {
   await findRoomOr404(req.params.roomId);
@@ -288,5 +301,6 @@ module.exports = {
   updateRoom,
   deleteRoom,
   removeMember,
+  testDiscord,
   serializeMember,
 };

@@ -40,4 +40,12 @@ function nowKST() {
   return new Date(Date.now() + KST_OFFSET_MS).toISOString().slice(0, 16);
 }
 
-module.exports = { toMinutes, fromMinutes, splitSlot, buildSlots, nowKST };
+// 한국 시각 문자열에 분 더하기/빼기. ('2026-12-01T19:00', -60) → '2026-12-01T18:00'
+// 날짜가 넘어가는 경우도 처리 ('2026-12-01T00:30', -60 → '2026-11-30T23:30'). 24:00 도 처리
+function shiftKST(slot, minutes) {
+  const [date, time] = slot.split('T');
+  const base = Date.parse(`${date}T00:00:00Z`) + toMinutes(time) * 60000; // KST 를 UTC 처럼 계산 (차이만 필요해서)
+  return new Date(base + minutes * 60000).toISOString().slice(0, 16);
+}
+
+module.exports = { toMinutes, fromMinutes, splitSlot, buildSlots, nowKST, shiftKST };

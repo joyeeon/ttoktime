@@ -19,6 +19,20 @@ export default function SettingsTab({ roomId, data, onChanged }) {
   const [features, setFeatures] = useState(room.features);
   const [message, setMessage] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+
+  async function sendTest() {
+    setTesting(true);
+    setMessage(null);
+    try {
+      await api.post(`/rooms/${roomId}/discord/test`, {}, { roomId });
+      setMessage({ type: 'ok', text: '디스코드에 테스트 메시지를 보냈어요. 채널을 확인해 보세요!' });
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+    } finally {
+      setTesting(false);
+    }
+  }
 
   const toggleFeature = (key) =>
     setFeatures((list) => (list.includes(key) ? list.filter((f) => f !== key) : [...list, key]));
@@ -96,10 +110,27 @@ export default function SettingsTab({ roomId, data, onChanged }) {
           <span>디스코드 웹훅 주소</span>
           <input value={webhook} onChange={(e) => setWebhook(e.target.value)} placeholder={room.discord.connected ? `연결됨: ${room.discord.masked}` : 'https://discord.com/api/webhooks/...'} />
         </label>
+        <details className="howto">
+          <summary>웹훅 주소는 어디서 받나요?</summary>
+          <ol>
+            <li>디스코드에서 알림 받을 채널 옆 ⚙️(채널 편집) 누르기</li>
+            <li><strong>연동</strong> → <strong>웹후크</strong> → <strong>새 웹후크</strong></li>
+            <li><strong>웹후크 URL 복사</strong> → 위 칸에 붙여넣고 저장</li>
+          </ol>
+          <p className="hint">투표가 만들어질 때, 일정이 확정될 때, 확정 일정 하루 전과 1시간 전에 알림이 가요.</p>
+        </details>
         {room.discord.connected && (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => save({ discordWebhookUrl: null }, '디스코드 연결을 해제했어요.')} disabled={saving}>
-            디스코드 연결 해제
-          </button>
+          <div className="actions wrap">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={sendTest} disabled={testing || saving}>
+              {testing ? '보내는 중…' : '테스트 메시지 보내기'}
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm danger-text" onClick={() => save({ discordWebhookUrl: null }, '디스코드 연결을 해제했어요.')} disabled={saving}>
+              연결 해제
+            </button>
+          </div>
+        )}
+        {room.discord.connected && !features.includes('discord') && (
+          <p className="hint">⚠️ 위 "사용할 기능"에서 디스코드 알림이 꺼져 있어서 자동 알림은 가지 않아요.</p>
         )}
 
         {message && <p className={message.type === 'ok' ? 'success' : 'error'}>{message.text}</p>}

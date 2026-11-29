@@ -1,0 +1,77 @@
+// 리마인더: 확정된 일정 하루 전 / 1시간 전에 디스코드로 알림
+//
+// - 확정할 때 reminders 테이블에 "보낼 시각"을 저장 (서버가 재시작돼도 예약이 사라지지 않게 DB 에 저장)
+// - node-cron 이 1분마다 "보낼 시각이 지났고 아직 안 보낸" 예약을 찾아서 보냄
+// - 다시 열기 / 마감 / 삭제하면 아직 안 보낸 예약은 지움
+
+const cron = require('node-cron');
+const db = require('../db');
+const config = require('../config');
+const discord = require('./discord');
+const { nowKST, shiftKST } = require('../utils/time');
+
+const KINDS = [
+  { kind: '1d', minutesBefore: 24 * 60 },
+  { kind: '1h', minutesBefore: 60 },
+];
+
+// 일정 확정 시 호출: 기존 예약 지우고 새로 만들기 (이미 지난 시각의 알림은 만들지 않음)
+async function scheduleReminders(poll) {
+  await clearReminders(poll.id);
+  if (poll.status !== 'confirmed' || !poll.confirmed_start) return [];
+  const now = nowKST();
+  const created = [];
+  for (const { kind, minutesBefore } of KINDS) {
+    const fireAt = shiftKST(poll.confirmed_start, -minutesBefore);
+    if (fireAt <= now) continue; // 예) 3시간 뒤 일정이면 "하루 전" 알림은 의미 없음
+    await db.run('INSERT INTO reminders (poll_id, kind, fire_at) VALUES (?, ?, ?)', [poll.id, kind, fireAt]);
+    created.push({ kind, fireAt });
+  }
+  return created;
+}
+
+// 아직 안 보낸 예약 지우기
+async function clearReminders(pollId) {
+  await db.run('DELETE FROM reminders WHERE poll_id = ? AND sent_at IS NULL', [pollId]);
+}
+
+// 보낼 시각이 된 예약 처리. now 를 넣으면 그 시각 기준으로 (테스트용)
+async function processDueReminders(now = nowKST()) {
+  const due = await db.all(
+    `SELECT r.id, r.kind, p.*, rm.name AS room_name, rm.features AS room_features, rm.discord_webhook_url
+     FROM reminders r
+     JOIN polls p ON p.id = r.poll_id
+     JOIN rooms rm ON rm.id = p.room_id
+     WHERE r.sent_at IS NULL AND r.fire_at <= ?
+     ORDER BY r.fire_at`,
+    [now]
+  );
+
+  const results = [];
+  for (const row of due) {
+    // 먼저 "보냄" 표시 → 보내는 도중 다음 1분 작업이 겹쳐도 두 번 보내지 않음
+    await db.run('UPDATE reminders SET sent_at = ? WHERE id = ? AND sent_at IS NULL', [now, row.id]);
+
+    const room = { id: row.room_id, name: row.room_name, features: row.room_features, discord_webhook_url: row.discord_webhook_url };
+    // 그 사이 일정이 지나갔거나 확정이 풀렸으면 건너뜀
+    if (row.status !== 'confirmed' || row.confirmed_start <= now || !discord.isEnabled(room)) {
+      results.push({ id: row.id, skipped: true });
+      continue;
+    }
+    const result = await discord.send(room.discord_webhook_url, discord.reminderMessage(room, row, row.kind, config.publicUrl));
+    if (!result.ok) console.warn(`⚠️ 리마인더 전송 실패 (예약 ${row.id}):`, result.status ?? '', result.error);
+    results.push({ id: row.id, kind: row.kind, ok: result.ok });
+  }
+  return results;
+}
+
+// 서버 시작 시 호출: 1분마다 실행
+function startReminderScheduler() {
+  const task = cron.schedule('* * * * *', () => {
+    processDueReminders().catch((err) => console.error('리마인더 처리 오류', err));
+  });
+  console.log('⏰ 리마인더 스케줄러 시작 (1분마다 확인)');
+  return task;
+}
+
+module.exports = { scheduleReminders, clearReminders, processDueReminders, startReminderScheduler };

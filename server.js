@@ -8,6 +8,7 @@ const config = require('./src/config');
 const initDB = require('./src/db/init');
 const apiRoutes = require('./src/routes');
 const initSocket = require('./src/socket');
+const { startReminderScheduler } = require('./src/services/reminders');
 const { notFound, errorHandler } = require('./src/middlewares/errorHandler');
 
 const app = express();
@@ -51,6 +52,7 @@ async function start() {
   try {
     await initDB();
     initSocket(server); // 실시간 협업 (src/socket)
+    startReminderScheduler(); // 확정 일정 리마인더 (src/services/reminders.js)
     server.listen(config.port, () => {
       console.log('⏰ 똑타임 서버가 시작되었어요!');
       console.log(`🚀 API: http://localhost:${config.port}/api/health`);

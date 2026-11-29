@@ -5,6 +5,9 @@ const v = require('../utils/validate');
 const { serializeMember } = require('./room.controller');
 const realtime = require('../socket/realtime');
 const { recommend } = require('../utils/recommend');
+const config = require('../config');
+const discord = require('../services/discord');
+const reminders = require('../services/reminders');
 
 // 투표 칸은 1시간 단위로 고정 (회의 일정은 정각 단위로 잡는 경우가 대부분이라 단순하게)
 const SLOT_MINUTES = 60;
@@ -50,6 +53,13 @@ async function loadPoll(req, pollIdParam) {
   if (!poll) throw new HttpError(404, '투표를 찾을 수 없어요.');
   req.poll = poll;
 }
+
+// 디스코드 메시지에 넣을 사이트 주소 (.env 의 PUBLIC_URL, 없으면 지금 요청 주소)
+function siteUrl(req) {
+  return config.publicUrl || `${req.protocol}://${req.get('host')}`;
+}
+
+const getRoomRow = (roomId) => db.get('SELECT * FROM rooms WHERE id = ?', [roomId]);
 
 // 투표 상태가 바뀌면(확정/다시 열기/마감) 방 전체에 알림
 function notifyPollUpdated(pollRow) {
@@ -129,6 +139,8 @@ async function createPoll(req, res) {
 
   const poll = await db.get('SELECT * FROM polls WHERE id = ?', [pollId]);
   realtime.toRoom(roomId, 'poll:created', { poll: serializePoll(poll) }); // 방 대시보드 목록 갱신
+  const roomRow = await getRoomRow(roomId);
+  discord.sendInBackground(roomRow, discord.pollCreatedMessage(roomRow, poll, siteUrl(req), req.member.nickname), 'poll-created');
   res.status(201).json({ success: true, poll: serializePoll(poll), requiredMemberIds: requiredIds });
 }
 
@@ -268,14 +280,30 @@ async function confirmPoll(req, res) {
     poll.id,
   ]);
 
-  // 9단계에서 여기서 디스코드 알림 + 리마인더 예약을 합니다.
   const updated = await db.get('SELECT * FROM polls WHERE id = ?', [poll.id]);
   notifyPollUpdated(updated);
+
+  // 리마인더 예약 (하루 전 / 1시간 전) + 디스코드 확정 알림
+  await reminders.scheduleReminders(updated);
+  const room = await getRoomRow(poll.room_id);
+  if (discord.isEnabled(room)) {
+    // 확정된 시간 전체가 되는 사람 = 확정 구간의 모든 칸에 "가능"을 칠한 사람
+    const slots = buildSlots({ dates: [s.date], startTime: fromMinutes(s.minutes), endTime: fromMinutes(e.minutes), slotMinutes: grid.slotMinutes });
+    const attendees = await db.all(
+      `SELECT m.nickname FROM members m
+       JOIN availabilities a ON a.member_id = m.id AND a.poll_id = ? AND a.level = 2
+       WHERE a.slot IN (${slots.map(() => '?').join(',')})
+       GROUP BY m.id HAVING COUNT(*) = ? ORDER BY m.id`,
+      [poll.id, ...slots, slots.length]
+    );
+    discord.sendInBackground(room, discord.pollConfirmedMessage(room, updated, siteUrl(req), attendees.map((a) => a.nickname)), 'poll-confirmed');
+  }
   res.json({ success: true, poll: serializePoll(updated) });
 }
 
 // POST /api/polls/:pollId/reopen  확정 취소 / 마감 취소 → 다시 진행 중으로 (방장)
 async function reopenPoll(req, res) {
+  await reminders.clearReminders(req.poll.id); // 확정이 풀리면 예약된 리마인더도 취소
   await db.run("UPDATE polls SET status = 'open', confirmed_start = NULL, confirmed_end = NULL WHERE id = ?", [
     req.poll.id,
   ]);
@@ -286,6 +314,7 @@ async function reopenPoll(req, res) {
 
 // POST /api/polls/:pollId/close  확정 없이 마감 (방장)
 async function closePoll(req, res) {
+  await reminders.clearReminders(req.poll.id);
   await db.run("UPDATE polls SET status = 'closed', confirmed_start = NULL, confirmed_end = NULL WHERE id = ?", [
     req.poll.id,
   ]);
