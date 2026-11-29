@@ -5,7 +5,7 @@ const db = require('../db');
 const realtime = require('./realtime');
 
 /**
- * 실시간 협업 (Socket.io)
+ * [AI] 실시간 협업 (Socket.io)
  *
  * 채널(socket.io 의 room) 두 종류
  *  - room:<방ID>   : 방에 접속한 모든 연결. 투표 생성/확정/삭제 알림
@@ -14,6 +14,13 @@ const realtime = require('./realtime');
  * 클라이언트 → 서버: poll:join, poll:leave
  * 서버 → 클라이언트: presence:update, availability:updated, poll:created, poll:updated, poll:deleted, room:deleted
  */
+
+// [본인 설명] 실시간 협업 (Socket.io)
+// poll은 일정 투표 하나를 뜻한다.
+// room은 방 전체를 뜻한다. (투표 여러 개, 방 대시보드 등)
+//viewrs는 투표별 접속자를 기록.
+//leavePoll 함수는 투표 화면에서 나가기를 처리한다. 
+//io.on은 연결할 때 토큰을 검사하고, io.on('connection')에서 연결된 소켓에 대해 poll:join, poll:leave, disconnect 이벤트를 처리한다.
 function initSocket(httpServer) {
   const io = new Server(httpServer, {
     cors: config.isProduction ? undefined : { origin: config.clientOrigin },
