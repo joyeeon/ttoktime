@@ -7,6 +7,7 @@
 - 기능 명세서: [docs/spec.md](docs/spec.md)
 - DB 설계: [docs/db-design.md](docs/db-design.md)
 - 배포 가이드 (EC2 + VPC): [docs/deploy.md](docs/deploy.md)
+- 테스트 가이드 (기능별 확인 방법 + 자동 테스트): [docs/testing.md](docs/testing.md)
 
 ## 기술 스택
 
