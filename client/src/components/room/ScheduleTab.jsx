@@ -47,7 +47,7 @@ export default function ScheduleTab({ roomId, data, onRoomChanged }) {
                 <Link to={`/r/${roomId}/p/${u.pollId}`} className="list-item">
                   <span className="dot dot-confirmed" aria-hidden />
                   <strong className="grow">{u.title}</strong>
-                  <span>{formatRange(u.start, u.end)}</span>
+                  <span className="confirmed-date">{formatRange(u.start, u.end)}</span>
                 </Link>
               </li>
             ))}
@@ -72,11 +72,13 @@ export default function ScheduleTab({ roomId, data, onRoomChanged }) {
                   <span className={`badge badge-${p.status}`}>{POLL_STATUS_LABEL[p.status]}</span>
                   <span className="grow">
                     <strong>{p.title}</strong>
-                    <small className="muted block">
-                      {p.status === 'confirmed'
-                        ? formatRange(p.confirmedStart, p.confirmedEnd)
-                        : `${formatDate(p.dates[0])}${p.dates.length > 1 ? ` 외 ${p.dates.length - 1}일` : ''} · ${p.startTime}~${p.endTime}`}
-                    </small>
+                    {p.status === 'confirmed' ? (
+                      <small className="block confirmed-date">📌 {formatRange(p.confirmedStart, p.confirmedEnd)}</small>
+                    ) : (
+                      <small className="muted block">
+                        {`${formatDate(p.dates[0])}${p.dates.length > 1 ? ` 외 ${p.dates.length - 1}일` : ''} · ${p.startTime}~${p.endTime}`}
+                      </small>
+                    )}
                   </span>
                   <small className="muted">{p.respondentCount}/{data.members.length}명 응답</small>
                   {data.featured?.pollId === p.id && (

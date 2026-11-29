@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { hasSeenTutorial, openTutorial } from '../../lib/tutorial.js';
 import { ROOM_TYPE_LABEL } from '../../lib/format.js';
 import { avatarStyle } from '../../lib/avatar.js';
 import InviteCard from './InviteCard.jsx';
@@ -17,6 +18,11 @@ export default function RoomDashboard({ roomId, data, onReload, onLeave }) {
   const { room, me, members } = data;
   const [showSettings, setShowSettings] = useState(false);
   const isAdmin = me.role === 'admin';
+
+  // 처음 방에 들어온 사람에게 사용법 자동으로 한 번 보여주기
+  useEffect(() => {
+    if (!hasSeenTutorial()) openTutorial();
+  }, []);
 
   if (showSettings && isAdmin) {
     return (

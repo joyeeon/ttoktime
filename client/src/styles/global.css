@@ -171,10 +171,11 @@ a.list-item:hover strong { color: var(--color-primary); }
   font-size: 12px; font-weight: 700; white-space: nowrap;
   background: var(--tone-300); color: #000;
 }
-.badge-confirmed { background: var(--tone-900); color: #fff; }
+.badge-confirmed { background: var(--rose); color: #fff; } /* 확정 = 선홍 (흰 글자 대비 4.6) */
 .badge-closed { background: #fff; color: var(--color-text-sub); box-shadow: inset 0 0 0 1px var(--tone-100); }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-.dot-confirmed { background: var(--tone-600); }
+.dot-confirmed { background: var(--rose); }
+.confirmed-date { color: var(--rose); font-weight: 800; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   min-height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer;
@@ -226,7 +227,7 @@ a.list-item:hover strong { color: var(--color-primary); }
 
 /* ── 일정 투표 화면 ──────────────────── */
 .stack-sm { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-.confirmed-banner { background: var(--tone-100); color: var(--tone-900); font-weight: 700; padding: 10px 14px; border-radius: var(--radius-sm); }
+.confirmed-banner { background: #fff; color: var(--rose); border: 2px solid var(--rose); font-weight: 800; padding: 10px 14px; border-radius: var(--radius-sm); }
 .respondents { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .respondent {
   display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px;
@@ -271,7 +272,11 @@ a.list-item:hover strong { color: var(--color-primary); }
 .slot-cell.heat { cursor: pointer; background: rgb(var(--color-heat) / calc(var(--heat) * 0.9 + 0.03)); }
 .slot-cell.heat.is-everyone { box-shadow: inset 0 0 0 2px var(--tone-300); }
 .slot-cell.heat.is-selected { outline: 3px solid var(--color-primary); outline-offset: -2px; position: relative; z-index: 2; }
-.slot-cell.heat.is-confirmed { box-shadow: inset 3px 0 0 var(--color-primary), inset -3px 0 0 var(--color-primary); }
+/* 확정된 시간: 범위 전체를 선홍 테두리로 감쌈 (첫 칸 위, 마지막 칸 아래, 양옆) */
+.slot-cell.heat.is-confirmed { position: relative; box-shadow: inset 3px 0 0 var(--rose), inset -3px 0 0 var(--rose); }
+.slot-cell.heat.is-confirmed.c-start { box-shadow: inset 3px 0 0 var(--rose), inset -3px 0 0 var(--rose), inset 0 3px 0 var(--rose); }
+.slot-cell.heat.is-confirmed.c-end { box-shadow: inset 3px 0 0 var(--rose), inset -3px 0 0 var(--rose), inset 0 -3px 0 var(--rose); }
+.slot-cell.heat.is-confirmed.c-start.c-end { box-shadow: inset 0 0 0 3px var(--rose); }
 
 .legend { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--color-text-sub); }
 .legend-swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; margin-left: 4px; }
@@ -405,3 +410,50 @@ a.list-item:hover strong { color: var(--color-primary); }
 .workspace-icon.notion { background: #000; color: #fff; }
 .notion-frame.compact iframe { height: min(60vh, 560px); }
 .plain-button { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; align-self: flex-start; font: inherit; color: var(--tone-900); font-weight: 600; font-size: 14px; }
+
+/* ── 헤더 사용법 버튼 ─────────────────── */
+.app-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.help-button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px 0 6px;
+  border: 1px solid var(--color-border); border-radius: 999px; background: #fff; cursor: pointer;
+  font-weight: 700; font-size: 14px; color: #000;
+}
+.help-button span {
+  width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--tone-900); color: #fff; font-size: 13px; font-weight: 800;
+}
+
+/* ── 모달 / 튜토리얼 ─────────────────── */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px;
+  background: rgb(0 0 0 / 0.55); backdrop-filter: blur(2px);
+  animation: fade-in 0.18s ease-out;
+}
+.modal {
+  position: relative; width: 100%; max-width: 420px; max-height: calc(100dvh - 32px); overflow: auto;
+  background: #fff; border-radius: 24px; padding: 24px; box-shadow: 0 24px 60px rgb(0 0 0 / 0.35);
+  animation: pop-in 0.22s ease-out;
+}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .modal-backdrop, .modal { animation: none; } }
+
+.tutorial { display: grid; gap: 10px; text-align: center; }
+.tutorial-top { display: flex; align-items: center; justify-content: space-between; margin: -6px -6px 0 0; }
+.tutorial-skip {
+  border: 0; background: none; cursor: pointer;
+  font-weight: 700; font-size: 14px; color: var(--color-text-sub); padding: 6px 8px; border-radius: 8px;
+}
+.tutorial-skip:hover { background: var(--color-primary-weak); color: #000; }
+.tutorial-art {
+  display: grid; place-items: center; height: 170px;
+  border-radius: 18px; background: rgb(193 206 254 / 0.45);
+}
+.tutorial-count { font-size: 13px; font-weight: 700; color: var(--tone-900); }
+.tutorial-title { margin-top: 6px; }
+.tutorial-title { font-size: 21px; letter-spacing: -0.01em; word-break: keep-all; }
+.tutorial-body { color: var(--color-text-sub); line-height: 1.6; word-break: keep-all; min-height: 4.8em; }
+.tutorial-dots { display: flex; justify-content: center; gap: 6px; }
+.tutorial-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: var(--tone-100); cursor: pointer; transition: width 0.2s; }
+.tutorial-dot.is-active { width: 22px; background: var(--tone-900); }
+.tutorial-actions { display: flex; gap: 8px; margin-top: 6px; }

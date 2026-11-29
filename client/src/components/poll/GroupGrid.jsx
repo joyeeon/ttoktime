@@ -7,12 +7,16 @@ import { slotKey, toMinutes } from '../../lib/pollGrid.js';
  * 칸을 누르면 onSelect(칸) → 아래에 누가 되는지 표시
  */
 export default function GroupGrid({ dates, times, slotMinutes, summary, total, selected, confirmed, onSelect }) {
-  const inConfirmed = (date, time) => {
-    if (!confirmed) return false;
+  // 확정된 시간 칸이면 '' 이 아닌 클래스: 범위 전체를 선홍 테두리로 감싸기 위해 첫 칸/마지막 칸 표시
+  const confirmedClass = (date, time) => {
+    if (!confirmed) return '';
     const [cDate, cStart] = confirmed.start.split('T');
-    if (cDate !== date) return false;
+    if (cDate !== date) return '';
     const t = toMinutes(time);
-    return t >= toMinutes(cStart) && t < toMinutes(confirmed.end.split('T')[1]);
+    const start = toMinutes(cStart);
+    const end = toMinutes(confirmed.end.split('T')[1]);
+    if (t < start || t >= end) return '';
+    return `is-confirmed ${t === start ? 'c-start' : ''} ${t + slotMinutes >= end ? 'c-end' : ''}`;
   };
 
   return (
@@ -29,7 +33,7 @@ export default function GroupGrid({ dates, times, slotMinutes, summary, total, s
           <button
             type="button"
             key={key}
-            className={`slot-cell heat ${time.endsWith(':00') ? 'on-hour' : ''} ${selected === key ? 'is-selected' : ''} ${inConfirmed(date, time) ? 'is-confirmed' : ''} ${everyone ? 'is-everyone' : ''}`}
+            className={`slot-cell heat ${time.endsWith(':00') ? 'on-hour' : ''} ${selected === key ? 'is-selected' : ''} ${confirmedClass(date, time)} ${everyone ? 'is-everyone' : ''}`}
             style={{ '--heat': score }}
             onClick={() => onSelect(key)}
             aria-label={`${date} ${time} 가능 ${yes.length}명`}
