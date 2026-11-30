@@ -209,6 +209,13 @@ a.list-item:hover strong { color: var(--color-primary); }
 .tab.is-active { color: var(--color-text); border-bottom-color: var(--color-primary); }
 
 /* ── 달력 ───────────────────────────── */
+.calendar-title { display: inline-flex; align-items: center; gap: 8px; }
+.month-all {
+  border: 1.5px solid var(--tone-100); border-radius: 999px; background: #fff; color: #000;
+  font: inherit; font-size: 12px; font-weight: 700; padding: 3px 10px; cursor: pointer;
+}
+.month-all:hover { border-color: var(--tone-700); }
+.month-all.is-on { background: var(--tone-900); border-color: var(--tone-900); color: #fff; }
 .calendar { border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 8px; width: 100%; max-width: 380px; }
 .calendar-head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 8px; }
 .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; touch-action: none; user-select: none; -webkit-user-select: none; }

@@ -80,7 +80,7 @@ export default function CreatePollForm({ roomId, members, defaultTitle, onCancel
           후보 날짜{' '}
           <small className={dates.length > MAX_DATES[mode] ? 'error' : 'muted'}>({dates.length}/{MAX_DATES[mode]})</small>
         </span>
-        <MiniCalendar selected={dates} onChange={setDates} maxSelect={MAX_DATES[mode]} />
+        <MiniCalendar selected={dates} onChange={setDates} maxSelect={MAX_DATES[mode]} monthSelect={mode === 'date'} />
         {dates.length > 0 && (
           <p className="hint">
             {dates.length <= 6

@@ -8,8 +8,10 @@ const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
  * - 누르기: 날짜 하나 선택/해제
  * - 드래그: 시작 날짜 ~ 지금 손가락 아래 날짜까지 기간을 한 번에 선택
  *   (선택된 날짜에서 시작하면 그 기간을 해제)
+ * - monthSelect = true: 달 제목 옆 "이 달 전체" 버튼 → 이 달의 고를 수 있는 날(오늘 이후)을 한 번에 선택,
+ *   이미 다 골라져 있으면 "이 달 해제" 로 바뀌어서 한 번에 해제 (날짜만 투표에서 씀)
  */
-export default function MiniCalendar({ selected, onChange, maxSelect = 14 }) {
+export default function MiniCalendar({ selected, onChange, maxSelect = 14, monthSelect = false }) {
   const today = todayKST();
   const [cursor, setCursor] = useState(() => ({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) - 1 }));
   const drag = useRef(null); // { start, last, base, adding }
@@ -30,6 +32,22 @@ export default function MiniCalendar({ selected, onChange, maxSelect = 14 }) {
       const d = new Date(Date.UTC(y, m + diff, 1));
       return { y: d.getUTCFullYear(), m: d.getUTCMonth() };
     });
+  // 이 달에서 고를 수 있는 날 (지난 날 제외)
+  const monthDays = cells.filter((d) => d && d >= today);
+  const monthAllSelected = monthDays.length > 0 && monthDays.every((d) => selected.includes(d));
+  function toggleMonth() {
+    if (monthAllSelected) {
+      onChange(selected.filter((d) => !monthDays.includes(d)));
+      return;
+    }
+    const next = new Set(selected);
+    for (const d of monthDays) {
+      if (next.size >= maxSelect) break; // 최대 개수까지만
+      next.add(d);
+    }
+    onChange([...next].sort());
+  }
+
   const isCurrentMonth = cursor.y === Number(today.slice(0, 4)) && cursor.m === Number(today.slice(5, 7)) - 1;
 
   // 손가락/마우스 아래 날짜 (터치는 e.target 이 처음 누른 칸으로 고정돼서 좌표로 찾음)
@@ -87,7 +105,14 @@ export default function MiniCalendar({ selected, onChange, maxSelect = 14 }) {
     <div className="calendar">
       <div className="calendar-head">
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => move(-1)} disabled={isCurrentMonth} aria-label="이전 달">‹</button>
-        <strong>{cursor.y}년 {cursor.m + 1}월</strong>
+        <span className="calendar-title">
+          <strong>{cursor.y}년 {cursor.m + 1}월</strong>
+          {monthSelect && monthDays.length > 0 && (
+            <button type="button" className={`month-all ${monthAllSelected ? 'is-on' : ''}`} onClick={toggleMonth} aria-pressed={monthAllSelected}>
+              {monthAllSelected ? '이 달 해제' : '이 달 전체'}
+            </button>
+          )}
+        </span>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => move(1)} aria-label="다음 달">›</button>
       </div>
       <div
