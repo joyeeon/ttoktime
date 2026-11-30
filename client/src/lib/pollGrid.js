@@ -56,3 +56,20 @@ export function respondentIds({ members, responses, mine, meId }) {
     })
     .map((m) => m.id);
 }
+
+// 후보 날짜를 "첫 날짜의 요일부터 7일씩" 묶기 (시간 투표 화면을 일주일 단위로 끊어서 아래로 쌓을 때)
+// 예) 첫 날짜가 수요일이면 수~화가 1주차. 후보가 없는 주는 빠짐
+// → [{ index: 0, from: '2026-12-02', to: '2026-12-08', dates: [...] }, …]
+export function splitWeeks(dates) {
+  if (dates.length === 0) return [];
+  const DAY = 86400000;
+  const first = Date.parse(`${dates[0]}T00:00:00Z`);
+  const ymd = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const weeks = new Map();
+  for (const d of dates) {
+    const index = Math.floor((Date.parse(`${d}T00:00:00Z`) - first) / DAY / 7);
+    if (!weeks.has(index)) weeks.set(index, { index, from: ymd(first + index * 7 * DAY), to: ymd(first + (index * 7 + 6) * DAY), dates: [] });
+    weeks.get(index).dates.push(d);
+  }
+  return [...weeks.values()];
+}

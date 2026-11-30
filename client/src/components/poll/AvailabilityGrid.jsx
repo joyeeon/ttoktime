@@ -7,6 +7,7 @@ import { slotKey } from '../../lib/pollGrid.js';
  * value: { 칸: 2 }   brush: 2(가능)
  * - 누른 칸이 이미 칠해져 있으면 → 지우기 모드, 아니면 → 칠하기 모드
  * - 마우스, 손가락(터치), 펜 모두 Pointer Events 하나로 처리
+ * - 일주일씩 끊어서 보여줄 때는 드래그도 시작한 주 안에서만 (다른 주 칸 위로 가면 무시)
  */
 export default function AvailabilityGrid({ dates, times, slotMinutes, value, onChange, onCommit, brush, disabled }) {
   // 드래그 중인 정보. 화면을 다시 그릴 필요가 없는 값이라 useState 대신 useRef
@@ -18,7 +19,7 @@ export default function AvailabilityGrid({ dates, times, slotMinutes, value, onC
     const el = document.elementFromPoint(e.clientX, e.clientY);
     const cell = el?.closest?.('[data-date]');
     if (!cell) return null;
-    return { di: Number(cell.dataset.di), ti: Number(cell.dataset.ti) };
+    return { di: Number(cell.dataset.di), ti: Number(cell.dataset.ti), wk: Number(cell.dataset.wk) };
   }
 
   // 시작 칸 ~ 현재 칸 사각형을 칠한 새 값
@@ -52,7 +53,8 @@ export default function AvailabilityGrid({ dates, times, slotMinutes, value, onC
     // 빠르게 움직이면 브라우저가 이벤트를 합쳐서 보냄 → 합쳐진 이벤트들의 마지막 위치 사용
     const events = e.nativeEvent.getCoalescedEvents?.() ?? [];
     const cell = cellAt(events.length ? events[events.length - 1] : e);
-    if (!cell || (cell.di === drag.current.last.di && cell.ti === drag.current.last.ti)) return;
+    if (!cell || cell.wk !== drag.current.from.wk) return;
+    if (cell.di === drag.current.last.di && cell.ti === drag.current.last.ti) return;
     drag.current.last = cell;
     onChange(paintRect(drag.current.from, cell));
   }
@@ -61,7 +63,7 @@ export default function AvailabilityGrid({ dates, times, slotMinutes, value, onC
     if (!drag.current) return;
     // 손을 뗀 위치까지 한 번 더 칠하기 (마지막 move 이벤트가 빠지는 경우 대비)
     const cell = e.type === 'pointerup' ? cellAt(e) : null;
-    if (cell && (cell.di !== drag.current.last.di || cell.ti !== drag.current.last.ti)) {
+    if (cell && cell.wk === drag.current.from.wk && (cell.di !== drag.current.last.di || cell.ti !== drag.current.last.ti)) {
       onChange(paintRect(drag.current.from, cell));
     }
     drag.current = null;
@@ -80,7 +82,7 @@ export default function AvailabilityGrid({ dates, times, slotMinutes, value, onC
         onPointerUp: handlePointerEnd,
         onPointerCancel: handlePointerEnd,
       }}
-      renderCell={(date, time) => {
+      renderCell={(date, time, wk) => {
         const di = dates.indexOf(date);
         const ti = times.indexOf(time);
         const level = value[slotKey(date, time)] || 0;
@@ -91,6 +93,7 @@ export default function AvailabilityGrid({ dates, times, slotMinutes, value, onC
             data-date={date}
             data-di={di}
             data-ti={ti}
+            data-wk={wk}
           />
         );
       }}

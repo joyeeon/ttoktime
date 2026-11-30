@@ -8,8 +8,8 @@ import InlineTitle from './InlineTitle.jsx';
 // 00:00 ~ 24:00, 1시간 단위 (투표 칸은 1시간 고정)
 const HOURS = Array.from({ length: 25 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
 const DURATIONS = [60, 120, 180, 240];
-// 후보 날짜 최대 개수: 시간까지 정하면 칸이 많아서 14개, 날짜만 정하면 두 달치 62개 (서버와 같음)
-const MAX_DATES = { time: 14, date: 62 };
+// 후보 날짜 최대 개수: 시간까지 정하면 칸이 많아서 3주(21개), 날짜만 정하면 세 달치(92개) (서버와 같음)
+const MAX_DATES = { time: 21, date: 92 };
 
 export default function CreatePollForm({ roomId, members, defaultTitle, onCancel }) {
   const navigate = useNavigate();
@@ -64,8 +64,8 @@ export default function CreatePollForm({ roomId, members, defaultTitle, onCancel
 
       <div className="segmented mode-switch" role="radiogroup" aria-label="투표 방식">
         {[
-          { value: 'time', label: '⏰ 시간까지', desc: '회의처럼 몇 시에 할지까지' },
-          { value: 'date', label: '📅 날짜만', desc: '약속처럼 무슨 날인지만 (두 달까지)' },
+          { value: 'time', label: '⏰ 시간까지', desc: '회의처럼 몇 시에 할지까지 (3주까지)' },
+          { value: 'date', label: '📅 날짜만', desc: '약속처럼 무슨 날인지만 (세 달까지)' },
         ].map((o) => (
           <label key={o.value} className={`segment ${mode === o.value ? 'is-active' : ''}`}>
             <input type="radio" name="poll-mode" value={o.value} checked={mode === o.value} onChange={() => setMode(o.value)} />
@@ -80,7 +80,7 @@ export default function CreatePollForm({ roomId, members, defaultTitle, onCancel
           후보 날짜{' '}
           <small className={dates.length > MAX_DATES[mode] ? 'error' : 'muted'}>({dates.length}/{MAX_DATES[mode]})</small>
         </span>
-        <MiniCalendar selected={dates} onChange={setDates} maxSelect={MAX_DATES.date} />
+        <MiniCalendar selected={dates} onChange={setDates} maxSelect={MAX_DATES[mode]} />
         {dates.length > 0 && (
           <p className="hint">
             {dates.length <= 6

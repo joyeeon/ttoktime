@@ -11,11 +11,11 @@ const reminders = require('../services/reminders');
 
 // 투표 칸은 1시간 단위로 고정 (회의 일정은 정각 단위로 잡는 경우가 대부분이라 단순하게)
 const SLOT_MINUTES = 60;
-const MAX_DATES = 14;
-// "날짜만 투표": 하루 전체를 한 칸(1440분)으로 봄 → 칸이 적어서 날짜를 더 많이(두 달치) 고를 수 있음
+const MAX_DATES = 21; // 3주 (화면에서는 일주일씩 끊어서 아래로 쌓음)
+// "날짜만 투표": 하루 전체를 한 칸(1440분)으로 봄 → 칸이 적어서 날짜를 더 많이(세 달치) 고를 수 있음
 // 칸 계산/저장/추천/확정 로직은 시간 투표와 똑같이 재사용 (칸 이름: '2026-12-05T00:00')
 const DAY_MINUTES = 24 * 60;
-const MAX_DATES_DATE_MODE = 62;
+const MAX_DATES_DATE_MODE = 92;
 const isDateMode = (p) => p.slot_minutes === DAY_MINUTES;
 const INSERT_CHUNK = 300; // 한 번의 INSERT 에 넣을 최대 행 수
 
@@ -98,7 +98,7 @@ async function createPoll(req, res) {
   if (mode !== 'time' && mode !== 'date') throw new HttpError(400, '투표 방식이 올바르지 않아요.');
   const dateMode = mode === 'date';
 
-  // 후보 날짜: 시간 투표 1~14개 / 날짜만 투표 1~62개, 중복 제거, 날짜순 정렬
+  // 후보 날짜: 시간 투표 1~21개 / 날짜만 투표 1~92개, 중복 제거, 날짜순 정렬
   if (!Array.isArray(body.dates) || body.dates.length === 0) throw new HttpError(400, '후보 날짜를 하나 이상 골라 주세요.');
   const dates = [...new Set(body.dates.map((d) => v.date(d, '후보 날짜')))].sort();
   const maxDates = dateMode ? MAX_DATES_DATE_MODE : MAX_DATES;
