@@ -324,7 +324,8 @@ AWS 콘솔 → **S3** → **버킷 만들기**
 AWS 콘솔 → **IAM** → **역할** → **역할 생성**
 1. 신뢰할 수 있는 엔터티: **AWS 서비스** → 사용 사례 **EC2** → 다음
 2. 권한 추가 화면은 아무것도 고르지 않고 다음 → 역할 이름 `ttoktime-ec2-backup` → **역할 생성**
-3. 만든 역할 → **권한 추가** → **인라인 정책 생성** → **JSON** 탭에 붙여넣기 (`버킷이름` 두 곳을 바꾸기)
+3. 만든 역할 → **권한 추가** → **인라인 정책 생성** → **JSON** 탭에 붙여넣기 (`YOUR-BUCKET-NAME` 두 곳을 내 버킷 이름으로 바꾸기)
+   - ⚠️ 정책에는 **영문/숫자/기호만** 들어가요. 한글이 남아 있으면 "must contain only printable ASCII characters" 에러
 
 ```json
 {
@@ -334,13 +335,13 @@ AWS 콘솔 → **IAM** → **역할** → **역할 생성**
       "Sid": "BackupFilesOnly",
       "Effect": "Allow",
       "Action": ["s3:PutObject", "s3:GetObject"],
-      "Resource": "arn:aws:s3:::버킷이름/ttoktime/*"
+      "Resource": "arn:aws:s3:::YOUR-BUCKET-NAME/ttoktime/*"
     },
     {
       "Sid": "ListBackupFolder",
       "Effect": "Allow",
       "Action": "s3:ListBucket",
-      "Resource": "arn:aws:s3:::버킷이름",
+      "Resource": "arn:aws:s3:::YOUR-BUCKET-NAME",
       "Condition": { "StringLike": { "s3:prefix": ["ttoktime/*"] } }
     }
   ]
