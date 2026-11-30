@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { hasSeenTutorial, openTutorial } from '../../lib/tutorial.js';
-import { ROOM_TYPE_LABEL } from '../../lib/format.js';
 import { avatarStyle } from '../../lib/avatar.js';
 import InviteCard from './InviteCard.jsx';
 import WorkspacePanel from './WorkspacePanel.jsx';
@@ -38,7 +37,6 @@ export default function RoomDashboard({ roomId, data, onReload, onLeave }) {
     <div className="stack">
       <header className="room-head">
         <div className="grow">
-          <p className="eyebrow">{ROOM_TYPE_LABEL[room.type]}</p>
           <h1 className="page-title">{room.name}</h1>
         </div>
         {isAdmin && (

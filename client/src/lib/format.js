@@ -43,5 +43,6 @@ export function formatDuration(minutes) {
   return h ? `${h}시간` : `${m}분`;
 }
 
+// 방 종류 이름 (지금 화면에서는 안 씀. 커플 등 용도별 확장 때 사용)
 export const ROOM_TYPE_LABEL = { team: '팀플', meetup: '모임', couple: '커플' };
 export const POLL_STATUS_LABEL = { open: '진행 중', confirmed: '확정', closed: '마감' };

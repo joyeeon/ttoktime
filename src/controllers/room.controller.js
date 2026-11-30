@@ -84,7 +84,8 @@ async function pickColor(roomId) {
 // POST /api/rooms  방 만들기 + 만든 사람은 방장으로 입장
 async function createRoom(req, res) {
   const name = v.text(req.body.name, '방 이름', { max: 40 });
-  const type = v.oneOf(req.body.type, '방 종류', ROOM_TYPES);
+  // 방 종류: 화면에서는 더 이상 고르지 않음(모든 방 = 기본 'team', 모든 기능). 커플 등 용도별 확장을 위해 칸은 남겨 둠
+  const type = v.oneOf(req.body.type ?? 'team', '방 종류', ROOM_TYPES);
   const nickname = v.text(req.body.nickname, '닉네임', { max: 20 });
   const password = v.text(req.body.password, '비밀번호', { min: 4, max: 64, trim: false });
 

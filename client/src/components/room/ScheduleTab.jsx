@@ -50,8 +50,8 @@ export default function ScheduleTab({ roomId, data, onRoomChanged }) {
   useRoomEvents(roomId, { 'poll:created': refresh, 'poll:updated': refresh, 'poll:deleted': refresh });
 
   if (creating) {
-    // 기본 제목: 이 방의 몇 번째 투표인지 + 방 종류 (팀플 → 회의, 모임 → 모임)
-    const defaultTitle = `${(polls?.length ?? 0) + 1}차 ${data.room.type === 'team' ? '회의' : '모임'}`;
+    // 기본 제목: 이 방의 몇 번째 투표인지 ("1차 일정"). 누르면 바로 고칠 수 있음
+    const defaultTitle = `${(polls?.length ?? 0) + 1}차 일정`;
     return <CreatePollForm roomId={roomId} members={data.members} defaultTitle={defaultTitle} onCancel={() => setCreating(false)} />;
   }
 

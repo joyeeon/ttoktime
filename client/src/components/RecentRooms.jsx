@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getRecentRooms } from '../lib/recentRooms.js';
-import { ROOM_TYPE_LABEL } from '../lib/format.js';
 
 export default function RecentRooms() {
   // useState 의 초기값 함수: 처음 그릴 때 한 번만 localStorage 를 읽음
@@ -15,7 +14,6 @@ export default function RecentRooms() {
         {rooms.map((r) => (
           <li key={r.id}>
             <Link to={`/r/${r.id}`} className="list-item">
-              <span className="badge">{ROOM_TYPE_LABEL[r.type] ?? '방'}</span>
               <strong className="grow">{r.name}</strong>
               <small className="muted">{r.nickname}</small>
             </Link>

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { api } from '../api/client.js';
-import { ROOM_TYPE_LABEL } from '../lib/format.js';
 
 // 초대 링크로 들어왔을 때 보이는 입장 화면
 export default function JoinForm({ publicInfo, onJoined }) {
@@ -26,7 +25,7 @@ export default function JoinForm({ publicInfo, onJoined }) {
 
   return (
     <form className="card form join" onSubmit={handleSubmit}>
-      <p className="eyebrow">{ROOM_TYPE_LABEL[room.type]} · {memberCount}명 참여 중</p>
+      <p className="eyebrow">{memberCount}명 참여 중</p>
       <h1 className="page-title">{room.name}</h1>
       <p className="muted">닉네임만 정하면 바로 들어올 수 있어요. 회원가입은 필요 없어요.</p>
 

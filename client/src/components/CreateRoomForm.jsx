@@ -3,14 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { api, roomToken } from '../api/client.js';
 import { saveRecentRoom } from '../lib/recentRooms.js';
 
-const TYPES = [
-  { value: 'team', label: '팀플', desc: '과제 · 프로젝트 · 스터디' },
-  { value: 'meetup', label: '모임', desc: '친구 · 동아리 · 계모임' },
-];
-
 export default function CreateRoomForm() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', type: 'team', nickname: '', password: '' });
+  const [form, setForm] = useState({ name: '', nickname: '', password: '' }) // 방 종류(팀플/모임)는 고르지 않음 → 서버 기본값;
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -23,7 +18,7 @@ export default function CreateRoomForm() {
     try {
       const data = await api.post('/rooms', form);
       roomToken.set(data.roomId, data.token);
-      saveRecentRoom({ id: data.roomId, name: form.name.trim(), type: form.type, nickname: data.member.nickname });
+      saveRecentRoom({ id: data.roomId, name: form.name.trim(), nickname: data.member.nickname });
       navigate(`/r/${data.roomId}`);
     } catch (err) {
       setError(err.message);
@@ -39,19 +34,6 @@ export default function CreateRoomForm() {
         <span>방 이름</span>
         <input value={form.name} onChange={update('name')} placeholder="예) 클라우드컴퓨팅 4조" maxLength={40} required />
       </label>
-
-      <fieldset className="field">
-        <legend>어떤 모임인가요?</legend>
-        <div className="segmented">
-          {TYPES.map((t) => (
-            <label key={t.value} className={`segment ${form.type === t.value ? 'is-active' : ''}`}>
-              <input type="radio" name="type" value={t.value} checked={form.type === t.value} onChange={update('type')} />
-              <strong>{t.label}</strong>
-              <small>{t.desc}</small>
-            </label>
-          ))}
-        </div>
-      </fieldset>
 
       <div className="field-row">
         <label className="field">

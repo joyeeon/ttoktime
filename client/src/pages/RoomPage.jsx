@@ -30,7 +30,7 @@ export default function RoomPage() {
     try {
       const data = await api.get(`/rooms/${roomId}`, { roomId });
       setState({ status: 'ready', data });
-      saveRecentRoom({ id: roomId, name: data.room.name, type: data.room.type, nickname: data.me.nickname });
+      saveRecentRoom({ id: roomId, name: data.room.name, nickname: data.me.nickname });
     } catch (err) {
       if (err.status === 401 || err.status === 403) {
         // 토큰 만료 / 내보내짐 → 토큰 지우고 입장 화면으로

@@ -36,8 +36,13 @@ async function main() {
   console.log(`\n🧪 똑타임 API 테스트 → ${BASE}\n`);
 
   console.log('[방 만들기 / 입장]');
-  let r = await call('POST', '/rooms', { body: { name: '클컴 팀플', type: 'team', nickname: '희연', password: '1234' } });
+  // 화면에서 방 종류(팀플/모임)를 고르지 않으므로 type 없이 보냄 → 기본값(team, 모든 기능)
+  let r = await call('POST', '/rooms', { body: { name: '클컴 팀플', nickname: '희연', password: '1234' } });
   check('방 만들기 → 201 + 방 ID + 토큰', r.status === 201 && r.data.roomId && r.data.token, r.data);
+  {
+    const pub = await call('GET', `/rooms/${r.data.roomId}/public`);
+    check('방 종류 없이 만들면 기본 team', pub.data.room?.type === 'team', pub.data);
+  }
   check('만든 사람은 방장(admin)', r.data.member?.role === 'admin', r.data.member);
   const roomId = r.data.roomId;
   const adminToken = r.data.token;
