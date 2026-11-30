@@ -284,9 +284,16 @@ a.list-item:hover strong { color: var(--color-primary); }
 .legend-swatch.high { background: rgb(var(--color-heat) / 0.93); }
 
 /* ── 날짜만 투표: 달력 모양 그리드 ─────────────── */
-.date-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; user-select: none; -webkit-user-select: none; max-width: 520px; }
-.date-grid.editable { touch-action: none; cursor: pointer; }
-.date-grid.editable.is-disabled { cursor: default; touch-action: auto; }
+.date-months { display: grid; gap: 18px; max-width: 520px; user-select: none; -webkit-user-select: none; }
+.date-months.editable { touch-action: none; cursor: pointer; }
+.date-months.editable.is-disabled { cursor: default; touch-action: auto; }
+.date-month { display: grid; gap: 8px; }
+.date-month + .date-month { padding-top: 14px; border-top: 1px dashed var(--tone-100); }
+.date-month-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.date-month-head strong { font-size: 16px; }
+.date-month-head small { font-size: 12px; font-weight: 700; color: var(--tone-900); background: rgb(193 206 254 / 0.5); padding: 2px 8px; border-radius: 999px; }
+.date-month-head small.is-todo { color: var(--rose); background: rgb(225 29 92 / 0.08); }
+.date-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .date-grid-head { text-align: center; font-size: 12px; font-weight: 700; color: var(--color-text-sub); padding-bottom: 2px; }
 .date-grid-head.sun { color: var(--rose); }
 .date-grid-head.sat { color: var(--tone-700); }
@@ -298,7 +305,8 @@ a.list-item:hover strong { color: var(--color-primary); }
 .date-cell.is-off { color: rgb(0 0 0 / 0.22); font-weight: 500; background: transparent; }
 .date-cell.is-candidate { box-shadow: inset 0 0 0 1.5px var(--tone-100); }
 .date-cell.is-candidate.is-on { background: var(--color-available); box-shadow: none; }
-.date-grid.is-disabled .date-cell.is-candidate { opacity: 0.7; }
+.date-months.is-disabled .date-cell.is-candidate { opacity: 0.7; }
+.date-cell.is-blank { background: transparent; }
 .date-cell.heat { cursor: pointer; background: rgb(var(--color-heat) / calc(var(--heat) * 0.9 + 0.03)); }
 .date-cell.heat.is-dark { color: #fff; }
 .date-cell.heat.is-everyone { box-shadow: inset 0 0 0 2px var(--tone-300); }
