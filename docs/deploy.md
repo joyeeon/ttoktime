@@ -33,6 +33,12 @@
 
 **3000번 포트는 밖에서 열지 않아요.** 외부 요청은 Nginx(80)를 거쳐서만 Node 서버로 가요.
 
+**백업**: 매일 04:00(한국 시간)에 EC2 → **S3** 로 DB 스냅샷을 올려요. EC2 에 붙인 **IAM 역할**로 권한을 받아서 서버에는 액세스 키가 없어요. (13번)
+
+```
+ EC2 ──(IAM 역할: 이 버킷의 ttoktime/ 에만 읽기·쓰기)──▶ S3 버킷 (퍼블릭 차단, 30일 지나면 자동 삭제)
+```
+
 ---
 
 ## 1. VPC 만들기
@@ -289,4 +295,101 @@ HTTPS가 되면 초대 링크 복사가 브라우저 기본 방식으로 동작�
 - **리버스 프록시**: Nginx가 80번에서 받아 Node로 전달, 웹소켓(실시간) 업그레이드 헤더 처리
 - **무중단 운영**: PM2 자동 재시작 + 재부팅 후 자동 실행
 - **비밀 정보 관리**: JWT 비밀키는 `.env`(git 제외), 배포 환경에서 기본값이면 서버가 아예 안 켜지게 막음
+- **S3 자동 백업 + IAM 역할**: 서버에 액세스 키를 저장하지 않고 EC2 인스턴스 역할로 S3 에 접근. 권한은 백업 버킷의 `ttoktime/` 폴더 읽기·쓰기만(최소 권한). 버킷은 퍼블릭 액세스 차단 + 기본 암호화, 수명 주기 규칙으로 30일 지난 백업 자동 삭제(비용 관리). 쓰는 중인 SQLite 를 그냥 복사하면 깨질 수 있어서 `VACUUM INTO` 로 한 시점 스냅샷을 만들고 무결성 검사 후 업로드. 복구 스크립트로 되살리기까지 시연 가능
+- **확장할 때 바꿀 것 (지금 안 한 이유)**: 서버를 여러 대(ALB + Auto Scaling)로 늘리면 SQLite 파일과 실시간 접속자 정보가 서버마다 따로라 깨짐 → DB 는 RDS, 실시간은 Redis(Socket.io 어댑터)로 옮긴 뒤 확장. 방 종류(팀플/모임/커플) 칸은 DB 에 남겨 둬서 용도별 기능도 나중에 붙일 수 있음
 - **SSRF 방어**: 링크 미리보기는 서버가 외부로 요청을 보내는 기능이라, 내부 주소(특히 EC2 메타데이터 169.254.169.254)로 가는 요청을 차단. IP 직접 입력, 숫자/16진수 우회, DNS rebinding, 리다이렉트까지 검사 (`src/services/linkPreview.js`, `npm run test:links`)
+
+---
+
+## 13. S3 자동 백업 (IAM 역할)
+
+지금 데이터는 EC2 디스크의 SQLite 파일(`data/ttoktime.db`) 하나뿐이라, 인스턴스가 망가지면 다 사라져요. 매일 S3 에 복사해 둬요.
+
+### 13-1. S3 버킷 만들기
+AWS 콘솔 → **S3** → **버킷 만들기**
+- 리전: **서울 (ap-northeast-2)**
+- 버킷 이름: 전 세계에서 하나뿐이어야 해요. 예) `ttoktime-backup-hy1130`
+- **모든 퍼블릭 액세스 차단**: 켠 그대로 (기본값)
+- 기본 암호화: SSE-S3 그대로 (기본값)
+- → **버킷 만들기**
+
+**30일 지난 백업 자동 삭제** (비용 관리)
+버킷 → **관리** 탭 → **수명 주기 규칙 생성**
+- 규칙 이름: `delete-old-backups`
+- 범위: **접두사로 필터링** → `ttoktime/`
+- 작업: **객체의 현재 버전 만료** 체크 → **30**일
+- → **규칙 생성**
+
+### 13-2. IAM 역할 만들기 (서버에 키를 두지 않기 위해)
+AWS 콘솔 → **IAM** → **역할** → **역할 생성**
+1. 신뢰할 수 있는 엔터티: **AWS 서비스** → 사용 사례 **EC2** → 다음
+2. 권한 추가 화면은 아무것도 고르지 않고 다음 → 역할 이름 `ttoktime-ec2-backup` → **역할 생성**
+3. 만든 역할 → **권한 추가** → **인라인 정책 생성** → **JSON** 탭에 붙여넣기 (`버킷이름` 두 곳을 바꾸기)
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "BackupFilesOnly",
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject"],
+      "Resource": "arn:aws:s3:::버킷이름/ttoktime/*"
+    },
+    {
+      "Sid": "ListBackupFolder",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::버킷이름",
+      "Condition": { "StringLike": { "s3:prefix": ["ttoktime/*"] } }
+    }
+  ]
+}
+```
+4. 정책 이름 `ttoktime-backup-s3` → **정책 생성**
+
+→ 이 역할은 **그 버킷의 `ttoktime/` 폴더만** 읽고 쓸 수 있어요. 지우기·다른 버킷·다른 서비스는 안 돼요.
+
+### 13-3. EC2 에 역할 붙이기
+**EC2** → 인스턴스 선택 → **작업** → **보안** → **IAM 역할 수정** → `ttoktime-ec2-backup` → **IAM 역할 업데이트**
+(인스턴스를 껐다 켤 필요 없어요)
+
+### 13-4. 서버에서 설정 (EC2)
+```bash
+cd ~/ttoktime
+git pull
+
+# 역할이 붙었는지 확인 → "Arn": "...assumed-role/ttoktime-ec2-backup/..." 이 나오면 성공
+aws sts get-caller-identity
+
+# .env 에 버킷 이름 추가
+echo "BACKUP_S3_BUCKET=버킷이름" >> .env
+
+# 지금 한 번 백업해 보기
+bash deploy/backup-s3.sh
+aws s3 ls s3://버킷이름/ttoktime/ --recursive
+
+# 매일 04:00 자동 백업 등록 (한 번만)
+bash deploy/install-backup-timer.sh
+```
+- Ubuntu 는 AWS CLI 가 없으면: `sudo snap install aws-cli --classic`
+- 자동 백업 기록: `journalctl -u ttoktime-backup.service -n 30 --no-pager`
+- 다음 실행 시각: `systemctl list-timers ttoktime-backup.timer`
+
+### 13-5. 복구 (되살리기)
+```bash
+bash deploy/restore-s3.sh list        # 백업 목록
+bash deploy/restore-s3.sh             # 가장 최근 백업으로 (y 를 눌러야 진행)
+bash deploy/restore-s3.sh 2026/12/ttoktime-20261201-0400.db.gz   # 특정 백업으로
+```
+복구 전에 지금 DB 는 `data/before-restore-날짜.db` 로 남겨 둬요. 백업 파일은 받자마자 무결성 검사를 해서, 깨진 파일이면 바꾸지 않고 멈춰요.
+
+**시연 아이디어**: 방을 하나 만들고 백업 → 그 방을 삭제 → `restore-s3.sh` → 방이 다시 보임.
+
+### 13-6. 문제 해결
+| 증상 | 확인할 것 |
+|---|---|
+| `Unable to locate credentials` | EC2 에 IAM 역할이 붙었는지 (13-3) |
+| `AccessDenied` | 인라인 정책의 버킷 이름 / 경로가 `ttoktime/*` 인지, `.env` 의 버킷 이름과 같은지 |
+| `NoSuchBucket` | 버킷 이름 오타 / 서울 리전에 만들었는지 |
+| `.env 에 BACKUP_S3_BUCKET 이 없어요` | 13-4 의 `echo` 줄 실행 |
