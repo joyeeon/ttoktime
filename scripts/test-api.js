@@ -264,6 +264,32 @@ async function main() {
   r = await call('POST', `/polls/${datePoll.id}/confirm`, { token: adminToken, body: { start: `${manyDays[30]}T00:00`, end: `${manyDays[30]}T24:00` } });
   check('날짜로 확정', r.status === 200 && r.data.poll?.confirmedStart === `${manyDays[30]}T00:00` && r.data.poll?.confirmedEnd === `${manyDays[30]}T24:00`, r.data);
 
+  console.log('\n[날짜별 메모]');
+  r = await call('POST', `/polls/${datePoll.id}/memos`, { token: memberToken, body: { date: manyDays[30], content: '이날은 저녁만 돼요' } });
+  const memoA = r.data.memo;
+  check('멤버가 후보 날짜에 메모 쓰기 → 201', r.status === 201 && memoA?.date === manyDays[30] && memoA?.nickname, r.data);
+  r = await call('POST', `/polls/${datePoll.id}/memos`, { token: adminToken, body: { date: manyDays[2], content: '장소 후보: 강남' } });
+  const memoB = r.data.memo;
+  r = await call('POST', `/polls/${datePoll.id}/memos`, { token: memberToken, body: { date: day(200), content: 'x' } });
+  check('후보 날짜가 아니면 → 400', r.status === 400, r.data);
+  r = await call('POST', `/polls/${datePoll.id}/memos`, { token: memberToken, body: { date: manyDays[2], content: '가'.repeat(201) } });
+  check('200자 넘으면 → 400', r.status === 400, r.data);
+  r = await call('POST', `/polls/${datePoll.id}/memos`, { token: memberToken, body: { date: manyDays[2], content: '   ' } });
+  check('빈 메모 → 400', r.status === 400, r.data);
+  r = await call('GET', `/polls/${datePoll.id}/memos`, { token: outsiderToken });
+  check('다른 방 사람은 메모 못 봄 → 403', r.status === 403, r.data);
+  r = await call('GET', `/polls/${datePoll.id}/memos`, { token: memberToken });
+  check('메모 목록: 날짜순', r.status === 200 && r.data.memos?.length === 2 && r.data.memos[0].id === memoB?.id, r.data.memos);
+  r = await call('DELETE', `/polls/${datePoll.id}/memos/${memoB?.id}`, { token: memberToken });
+  check('남의 메모 지우기 → 403', r.status === 403, r.data);
+  r = await call('DELETE', `/polls/${datePoll.id}/memos/${memoA?.id}`, { token: memberToken });
+  check('내 메모 지우기 → 200', r.status === 200, r.data);
+  r = await call('DELETE', `/polls/${datePoll.id}/memos/${memoB?.id}`, { token: adminToken });
+  check('방장은 지울 수 있음 → 200', r.status === 200, r.data);
+  r = await call('DELETE', `/polls/${datePoll.id}/memos/${memoB?.id}`, { token: adminToken });
+  check('이미 지운 메모 → 404', r.status === 404, r.data);
+  await call('POST', `/polls/${datePoll.id}/memos`, { token: memberToken, body: { date: manyDays[30], content: '투표 지우면 같이 지워짐' } });
+
   console.log('\n[캘린더 구독 (.ics)]');
   const ROOT = BASE.replace(/\/api$/, '');
   r = await call('GET', `/rooms/${roomId}`, { token: memberToken });

@@ -1,4 +1,5 @@
-import { useMemo, useRef } from 'react';
+import { useContext, useMemo, useRef } from 'react';
+import { MemoDatesContext } from '../../lib/memoContext.js';
 import { addDays } from '../../lib/format.js';
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
@@ -14,6 +15,7 @@ const DAY_SLOT = (date) => `${date}T00:00`; // 날짜만 투표의 칸 이름 (�
  */
 export default function DateGrid({ mode, dates, value, onChange, onCommit, disabled, summary, total, selected, confirmed, onSelect }) {
   const drag = useRef(null); // { start, last, base, paint }
+  const memoDates = useContext(MemoDatesContext); // 메모가 있는 날짜 → 칸 아래에 작은 점
 
   // 달마다 따로: { key: '2026-12', label: '2026년 12월', weeks: [[날짜 또는 null × 7], …], days: [후보 날짜] }
   // 그 달 밖의 칸은 null(빈칸), 후보 날짜가 하나도 없는 주는 빼서 길이를 줄임
@@ -138,6 +140,7 @@ export default function DateGrid({ mode, dates, value, onChange, onCommit, disab
       return (
         <span key={day} className={`date-cell is-candidate ${on ? 'is-on' : ''}`} data-day={day} aria-pressed={on} role="button" aria-label={day}>
           {text}
+          {memoDates.has(day) && <i className="memo-dot" title="메모 있음" />}
         </span>
       );
     }
@@ -161,6 +164,7 @@ export default function DateGrid({ mode, dates, value, onChange, onCommit, disab
       >
         <span>{text}</span>
         {yes.length > 0 && <small className="date-count">{yes.length}/{total}</small>}
+        {memoDates.has(day) && <i className="memo-dot" title="메모 있음" />}
       </button>
     );
   }

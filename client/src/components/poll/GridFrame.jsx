@@ -1,4 +1,6 @@
+import { useContext } from 'react';
 import { formatDate } from '../../lib/format.js';
+import { MemoDatesContext } from '../../lib/memoContext.js';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 import { splitWeeks } from '../../lib/pollGrid.js';
@@ -28,6 +30,7 @@ export default function GridFrame({ dates, times, slotMinutes, renderCell, gridP
 }
 
 function WeekGrid({ dates, weekIndex, times, slotMinutes, renderCell, gridProps }) {
+  const memoDates = useContext(MemoDatesContext); // 메모가 있는 날짜 → 날짜 머리에 작은 점
   const rowHeight = slotMinutes === 15 ? 16 : slotMinutes === 30 ? 22 : 34;
   return (
     <div className="grid-scroll">
@@ -43,7 +46,10 @@ function WeekGrid({ dates, weekIndex, times, slotMinutes, renderCell, gridProps 
           return (
             <span key={d} className="slot-date" title={formatDate(d)}>
               {dt.getUTCMonth() + 1}/{dt.getUTCDate()}
-              <small className={`slot-dow dow-${dt.getUTCDay()}`}>{WEEKDAYS[dt.getUTCDay()]}</small>
+              <small className={`slot-dow dow-${dt.getUTCDay()}`}>
+                {WEEKDAYS[dt.getUTCDay()]}
+                {memoDates.has(d) && <i className="memo-dot" title="메모 있음" />}
+              </small>
             </span>
           );
         })}

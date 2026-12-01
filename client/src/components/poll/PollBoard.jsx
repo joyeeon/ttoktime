@@ -12,6 +12,8 @@ import RecommendationList from './RecommendationList.jsx';
 import { usePollRealtime } from '../../hooks/useRealtime.js';
 import { avatarStyle } from '../../lib/avatar.js';
 import { googleAddUrl } from '../../lib/calendar.js';
+import { MemoDatesContext } from '../../lib/memoContext.js';
+import { MemoBoard } from './Memos.jsx';
 
 // 실시간 연결이 끊겼을 때만 쓰는 대체 새로고침 간격
 const FALLBACK_REFRESH_MS = 10_000;
@@ -39,6 +41,8 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
   const [recoVersion, setRecoVersion] = useState(0); // 응답이 바뀔 때마다 +1 → 추천 다시 계산
   const [confirming, setConfirming] = useState(false);
   const dataRef = useRef(null); // 실시간 이벤트 처리할 때 최신 data 를 보기 위해
+  const [memos, setMemos] = useState([]); // 날짜별 메모
+  const [tab, setTab] = useState('calendar'); // calendar = 달력(칠하기/현황) / memo = 메모 모아보기
   const noticeTimer = useRef(null);
 
   const updateMine = useCallback((next) => {
@@ -63,6 +67,32 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
   useEffect(() => {
     dataRef.current = data;
   }, [data]);
+
+  // 메모 받아오기 (처음 + 누가 메모를 쓰거나 지울 때마다)
+  const loadMemos = useCallback(async () => {
+    try {
+      const res = await api.get(`/polls/${pollId}/memos`, { roomId });
+      setMemos(res.memos);
+    } catch {
+      /* 메모는 부가 기능이라 실패해도 화면은 그대로 */
+    }
+  }, [roomId, pollId]);
+  useEffect(() => {
+    loadMemos();
+  }, [loadMemos]);
+  const addMemo = async (date, content) => {
+    await api.post(`/polls/${pollId}/memos`, { date, content }, { roomId });
+    await loadMemos();
+  };
+  const deleteMemo = async (memoId) => {
+    if (!window.confirm('이 메모를 지울까요?')) return;
+    try {
+      await api.delete(`/polls/${pollId}/memos/${memoId}`, { roomId });
+      await loadMemos();
+    } catch (err) {
+      showNotice(err.message);
+    }
+  };
 
   const showNotice = useCallback((text) => {
     setNotice(text);
@@ -96,6 +126,7 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
       }
     },
     onPollDeleted: () => (embedded ? onDeleted?.() : navigate(`/r/${roomId}`, { replace: true })),
+    onMemoChanged: () => loadMemos(), // 다른 사람이 메모를 쓰거나 지움
   });
 
   // 처음 들어올 때 + 실시간 연결이 (다시) 될 때 전체를 받아옴 → 끊겨 있던 동안 놓친 변경도 반영
@@ -104,8 +135,11 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
     load();
   }, [load]);
   useEffect(() => {
-    if (connected) load();
-  }, [connected, load]);
+    if (connected) {
+      load();
+      loadMemos(); // 끊겨 있던 동안 바뀐 메모도 다시
+    }
+  }, [connected, load, loadMemos]);
 
   // 실시간 연결이 안 될 때만 10초마다 새로고침 (대체 수단)
   useEffect(() => {
@@ -166,6 +200,7 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
     const answered = respondentIds({ members, responses, mine, meId: me.id });
     return { times, summary, answered };
   }, [data, mine]);
+  const memoDates = useMemo(() => new Set(memos.map((m) => m.date)), [memos]); // 달력에 점 찍을 날짜
 
   if (error?.status === 401 || error?.status === 403) {
     return embedded ? null : <Navigate to={`/r/${roomId}`} replace />;
@@ -259,6 +294,33 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
       </section>
       )}
 
+      {/* 달력 / 메모 모아보기 탭 */}
+      <div className="board-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === 'calendar'} className={`board-tab ${tab === 'calendar' ? 'is-active' : ''}`} onClick={() => setTab('calendar')}>
+          📅 달력
+        </button>
+        <button type="button" role="tab" aria-selected={tab === 'memo'} className={`board-tab ${tab === 'memo' ? 'is-active' : ''}`} onClick={() => setTab('memo')}>
+          📝 메모 모아보기{memos.length > 0 && <span className="tab-count">{memos.length}</span>}
+        </button>
+      </div>
+
+      {tab === 'memo' ? (
+        <MemoBoard
+          dates={poll.dates}
+          memos={memos}
+          me={me}
+          defaultDate={selected?.slice(0, 10)}
+          onAdd={addMemo}
+          onDelete={deleteMemo}
+          onPickDate={(date) => {
+            // 달력으로 돌아가서 그 날짜를 전체 현황에서 선택 (아래에 그날 메모가 보임)
+            setTab('calendar');
+            setSelected(`${date}T${poll.startTime}`);
+            setView('group');
+          }}
+        />
+      ) : (
+      <MemoDatesContext.Provider value={memoDates}>
       {/* 좁은 화면: 내 시간 / 전체 현황 전환 */}
       {!groupOnly && (
         <div className="segmented view-switch">
@@ -337,9 +399,17 @@ export default function PollBoard({ roomId, pollId, embedded = false, headerExtr
             onSelect={setSelected}
           />
           )}
-          <SlotDetail slot={selected} slotMinutes={poll.slotMinutes} summary={grid.summary} members={members} />
+          <SlotDetail
+            slot={selected}
+            slotMinutes={poll.slotMinutes}
+            summary={grid.summary}
+            members={members}
+            memo={{ memos, me, onAdd: addMemo, onDelete: deleteMemo }}
+          />
         </section>
       </div>
+      </MemoDatesContext.Provider>
+      )}
 
       {!embedded && me.role === 'admin' && <AdminPanel roomId={roomId} poll={poll} selected={selected} onChanged={load} />}
 

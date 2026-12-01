@@ -47,6 +47,18 @@ const SCHEMA = `
     FOREIGN KEY (created_by) REFERENCES members (id) ON DELETE SET NULL
   );
 
+  -- 날짜별 메모 (투표의 후보 날짜마다 멤버가 남기는 짧은 글. 투표를 지우면 같이 지워짐)
+  CREATE TABLE IF NOT EXISTS poll_memos (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    poll_id    INTEGER NOT NULL,
+    member_id  INTEGER,                         -- 쓴 사람 (내보내지면 NULL → "나간 멤버")
+    date       TEXT NOT NULL,                   -- 'YYYY-MM-DD' (투표 후보 날짜 중 하나)
+    content    TEXT NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (poll_id) REFERENCES polls (id) ON DELETE CASCADE,
+    FOREIGN KEY (member_id) REFERENCES members (id) ON DELETE SET NULL
+  );
+
   -- 4. 필수 참석자
   CREATE TABLE IF NOT EXISTS poll_required_members (
     poll_id   INTEGER NOT NULL,
@@ -95,6 +107,7 @@ const SCHEMA = `
 
   -- 인덱스
   CREATE INDEX IF NOT EXISTS idx_members_room       ON members (room_id);
+  CREATE INDEX IF NOT EXISTS idx_poll_memos_poll   ON poll_memos (poll_id, date);
   CREATE INDEX IF NOT EXISTS idx_polls_room         ON polls (room_id, status);
   CREATE INDEX IF NOT EXISTS idx_avail_poll_slot    ON availabilities (poll_id, slot);
   CREATE INDEX IF NOT EXISTS idx_links_room         ON links (room_id);

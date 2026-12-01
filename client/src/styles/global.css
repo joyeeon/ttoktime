@@ -304,6 +304,36 @@ a.list-item:hover strong { color: var(--color-primary); }
 .legend-swatch.low { background: rgb(var(--color-heat) / 0.2); }
 .legend-swatch.high { background: rgb(var(--color-heat) / 0.93); }
 
+/* ── 날짜별 메모 ─────────────── */
+.board-tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--tone-100); }
+.board-tab {
+  border: 0; background: none; font: inherit; font-weight: 700; font-size: 15px; color: rgb(0 0 0 / 0.55);
+  padding: 8px 14px; margin-bottom: -2px; border-bottom: 3px solid transparent; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.board-tab:hover { color: #000; }
+.board-tab.is-active { color: #000; border-bottom-color: var(--tone-900); }
+.tab-count { font-size: 12px; background: var(--tone-900); color: #fff; border-radius: 999px; padding: 1px 7px; }
+.memo-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--rose); margin-left: 3px; vertical-align: middle; }
+.date-cell .memo-dot { position: absolute; top: 5px; right: 5px; margin: 0; box-shadow: 0 0 0 1.5px #fff; }
+.memo-board { display: grid; gap: 12px; }
+.memo-form { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.memo-form input { flex: 1 1 180px; min-width: 0; }
+.memo-form select { flex: 0 0 auto; }
+.memo-error { flex-basis: 100%; margin: 0; }
+.memo-day { display: grid; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--tone-100); }
+.memo-day-head { justify-self: start; border: 0; background: none; padding: 0; font: inherit; font-weight: 800; cursor: pointer; }
+.memo-day-head:hover small { text-decoration: underline; }
+.memo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.memo-item { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; background: #fff; border: 1px solid var(--tone-100); border-radius: var(--radius-sm); }
+.avatar-sm { width: 24px; height: 24px; font-size: 12px; }
+.memo-body { min-width: 0; }
+.memo-meta { margin: 0; font-size: 13px; }
+.memo-text { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; }
+.memo-del { border: 0; background: none; font-size: 18px; line-height: 1; color: rgb(0 0 0 / 0.4); cursor: pointer; padding: 0 2px; }
+.memo-del:hover { color: var(--rose); }
+.day-memos { display: grid; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--tone-100); }
+.day-memos-title { margin: 0; font-weight: 800; font-size: 14px; }
+
 /* ── 날짜만 투표: 달력 모양 그리드 ─────────────── */
 .date-months { display: grid; gap: 18px; max-width: 520px; user-select: none; -webkit-user-select: none; }
 .date-months.editable { touch-action: none; cursor: pointer; }

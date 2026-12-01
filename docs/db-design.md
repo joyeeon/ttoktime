@@ -124,3 +124,19 @@ rooms ─┬─< members
 |---|---|
 | `memories` | `id`, `room_id`, `date`, `title`, `content`, `place`, `created_by` |
 | `memory_photos` | `id`, `memory_id`, `file_url` (S3 업로드 고려) |
+
+## 날짜별 메모 `poll_memos`
+
+투표의 후보 날짜마다 멤버가 남기는 짧은 글 ("이날은 저녁만 돼요", "장소 후보: 강남").
+
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| `id` | INTEGER PK | 자동 증가 |
+| `poll_id` | INTEGER FK → polls | 투표 삭제 시 CASCADE (메모도 같이 삭제) |
+| `member_id` | INTEGER FK → members | 쓴 사람. 멤버를 내보내면 NULL → 화면에 "나간 멤버" |
+| `date` | TEXT NOT NULL | `YYYY-MM-DD`, 그 투표의 후보 날짜만 허용 (서버에서 검사) |
+| `content` | TEXT NOT NULL | 1~200자 |
+| `created_at` | DATETIME | 쓴 시각 (UTC) |
+
+인덱스: `(poll_id, date)` — 투표의 메모를 날짜순으로 읽을 때 사용.
+기존 DB 는 서버를 켤 때 `CREATE TABLE IF NOT EXISTS` 로 자동 생성돼요.

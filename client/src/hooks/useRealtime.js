@@ -21,14 +21,14 @@ export function useRoomEvents(roomId, handlers) {
 }
 
 /**
- * 투표 화면 실시간: 접속자 목록 + 다른 사람 응답 변경 + 투표 상태 변경
+ * 투표 화면 실시간: 접속자 목록 + 다른 사람 응답 변경 + 투표 상태 변경 + 메모 변경
  * 반환: { connected, viewers }
  */
-export function usePollRealtime(roomId, pollId, { onAvailability, onPollUpdated, onPollDeleted }) {
+export function usePollRealtime(roomId, pollId, { onAvailability, onPollUpdated, onPollDeleted, onMemoChanged }) {
   const [connected, setConnected] = useState(false);
   const [viewers, setViewers] = useState([]);
-  const ref = useRef({ onAvailability, onPollUpdated, onPollDeleted });
-  ref.current = { onAvailability, onPollUpdated, onPollDeleted };
+  const ref = useRef({ onAvailability, onPollUpdated, onPollDeleted, onMemoChanged });
+  ref.current = { onAvailability, onPollUpdated, onPollDeleted, onMemoChanged };
 
   useEffect(() => {
     const socket = getRoomSocket(roomId);
@@ -44,6 +44,7 @@ export function usePollRealtime(roomId, pollId, { onAvailability, onPollUpdated,
     const onAvail = (p) => p.pollId === id && ref.current.onAvailability?.(p);
     const onUpdated = (p) => p.poll?.id === id && ref.current.onPollUpdated?.(p.poll);
     const onDeleted = (p) => p.pollId === id && ref.current.onPollDeleted?.();
+    const onMemo = (p) => p.pollId === id && ref.current.onMemoChanged?.();
 
     socket.on('connect', join);
     socket.on('disconnect', onDisconnect);
@@ -52,6 +53,7 @@ export function usePollRealtime(roomId, pollId, { onAvailability, onPollUpdated,
     socket.on('availability:updated', onAvail);
     socket.on('poll:updated', onUpdated);
     socket.on('poll:deleted', onDeleted);
+    socket.on('memo:changed', onMemo);
     if (socket.connected) join();
 
     return () => {
@@ -63,6 +65,7 @@ export function usePollRealtime(roomId, pollId, { onAvailability, onPollUpdated,
       socket.off('availability:updated', onAvail);
       socket.off('poll:updated', onUpdated);
       socket.off('poll:deleted', onDeleted);
+      socket.off('memo:changed', onMemo);
       setViewers([]);
     };
   }, [roomId, pollId]);
