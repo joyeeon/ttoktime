@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 // 스마트 시간 추천 알고리즘
 //
 // 입력: 투표 설정(날짜, 시간 범위, 칸 단위, 최소 연속 시간), 멤버, 필수 참석자, 가능 시간 응답
@@ -24,6 +25,8 @@ function recommend({ dates, startTime, endTime, slotMinutes, minDurationMinutes,
   if (k > slotsPerDay) return [];
 
   // 칸마다 가능한 사람 집합: "2026-11-29T19:00" → Set(멤버 id)
+  //[본인 설명] 시간마다 가능한 사람을 묶어둔다.
+  //예를 들어 18시면 {A, B, C} 19시면 {A, B} 20시면 {B, C} 
   const availableAt = new Map();
   for (const [memberId, slots] of Object.entries(responses)) {
     for (const [slot, level] of Object.entries(slots)) {
@@ -33,12 +36,18 @@ function recommend({ dates, startTime, endTime, slotMinutes, minDurationMinutes,
     }
   }
 
+  //[본인 설명] slotAt 함수는 날짜와 인덱스를 받아서 해당 시간의 문자열을 반환한다.
+  //값을 받아서 DB에 저장된 이름으로 바꿔주는 역할.
   const slotAt = (date, index) => `${date}T${fromMinutes(dayStart + index * step)}`;
   const results = [];
 
   for (const date of dates) {
     let current = null; // 지금 합치고 있는 구간 { startIndex, endIndex, attendees, key }
 
+
+    //[본인 설명] s는 구간이 시작하는 칸 번호다. 
+    //s = 0이면 18시, s = 1이면 19시, s = 2이면 20시, s = 3이면 21시
+    //특정 구간에서 가능한 사람들만 찾는다.
     for (let s = 0; s + k <= slotsPerDay; s += 1) {
       // 구간 [s, s+k) 의 모든 칸에서 가능한 사람 = 칸별 집합의 교집합
       let attendees = memberIds.filter((id) => availableAt.get(slotAt(date, s))?.has(id));
@@ -47,10 +56,12 @@ function recommend({ dates, startTime, endTime, slotMinutes, minDurationMinutes,
         attendees = attendees.filter((id) => set?.has(id));
       }
 
+      //[본인 설명] requiredIds(필수 참석자)가 포함되어 있는지 검사한다.
       const ok = attendees.length > 0 && requiredIds.every((id) => attendees.includes(id));
       const key = ok ? attendees.join(',') : null;
 
-      // 바로 앞 후보와 참석자가 같으면 이어 붙이기
+      // [본인 설명] current:합쳐지는 구간이 있는지 검사한다.
+      // key 로 참석자가 똑같은지 검사한다. 그리고 s가 current.lastStart + 1이면 이어지는 구간이다.
       if (current && key === current.key && s === current.lastStart + 1) {
         current.lastStart = s;
         current.endIndex = s + k;
@@ -61,7 +72,11 @@ function recommend({ dates, startTime, endTime, slotMinutes, minDurationMinutes,
     }
     if (current) results.push(finish(current));
   }
+  //[본인설명] 이 반복문 바깥은 날짜를 반복한다.
+  //반복문 안에서는 후보 구간 하나에 한 번 반복한다.  
 
+
+  // [본인 설명] 결과를 정제
   function finish(c) {
     const start = dayStart + c.startIndex * step;
     const end = dayStart + c.endIndex * step;
@@ -76,6 +91,7 @@ function recommend({ dates, startTime, endTime, slotMinutes, minDurationMinutes,
     };
   }
 
+  // [본인 설명] 정렬: 참석 인원 많은 순 → 길게 되는 순 → 날짜/시간 빠른 순
   results.sort(
     (a, b) =>
       b.count - a.count || // 1순위: 많이 오는 시간

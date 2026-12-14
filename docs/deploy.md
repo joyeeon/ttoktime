@@ -364,11 +364,11 @@ git pull
 aws sts get-caller-identity
 
 # .env 에 버킷 이름 추가
-echo "BACKUP_S3_BUCKET=버킷이름" >> .env
+echo "BACKUP_S3_BUCKET=ttoktime-bucket" >> .env
 
 # 지금 한 번 백업해 보기
 bash deploy/backup-s3.sh
-aws s3 ls s3://버킷이름/ttoktime/ --recursive
+aws s3 ls s3://ttoktime-bucket/ttoktime/ --recursive
 
 # 매일 04:00 자동 백업 등록 (한 번만)
 bash deploy/install-backup-timer.sh

@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api/client.js';
@@ -7,6 +8,7 @@ import CalendarSubscribe from './CalendarSubscribe.jsx';
 import { googleAddUrl } from '../../lib/calendar.js';
 import { useRoomEvents } from '../../hooks/useRealtime.js';
 
+//[본인 설명] 방 화면의 일정 부분. 다가오는 확정 일정, 일정 투표 목록, 새 투표 만들기, 고정 버튼, 캘린더 구독을 보여준다.
 export default function ScheduleTab({ roomId, data, onRoomChanged }) {
   const [polls, setPolls] = useState(null);
   const [error, setError] = useState('');
@@ -17,6 +19,7 @@ export default function ScheduleTab({ roomId, data, onRoomChanged }) {
   const pinnedId = data.room.pinnedPollId ?? null;
 
   // 📌 버튼: 이 투표를 방 홈 큰 영역에 고정 (이미 고정된 걸 누르면 해제). 고정은 방에 하나만
+  //[본인 설명] 방장이 목록에서 투표를 고정/해제한다. 고정은 방에 하나만이라 다른 걸 고정하면 이전 고정은 풀린다.
   async function togglePin(pollId) {
     setPinBusy(true);
     try {
@@ -43,6 +46,7 @@ export default function ScheduleTab({ roomId, data, onRoomChanged }) {
   }, [roomId, version]);
 
   // 다른 사람이 투표를 만들거나 확정/삭제하면 목록 새로고침 (다가오는 일정은 onRoomChanged 로 방 정보 갱신)
+  //[본인 설명] 다른 사람이 투표를 만들거나 확정/삭제하면 실시간 이벤트로 목록을 다시 받는다.
   const refresh = () => {
     setVersion((n) => n + 1);
     onRoomChanged?.();

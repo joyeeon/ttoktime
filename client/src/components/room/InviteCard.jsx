@@ -1,8 +1,10 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { copyText } from '../../lib/clipboard.js';
 
 // 초대 링크 복사 + QR 코드 (발표 시연 때 화면에 띄워서 폰으로 찍게)
+//[본인 설명] 초대 카드. 초대 링크 복사와 QR 코드(qrcode.react)를 보여준다.
 export default function InviteCard({ roomId }) {
   const url = `${window.location.origin}/r/${roomId}`;
   const [copied, setCopied] = useState(false);

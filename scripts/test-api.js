@@ -1,3 +1,5 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
+//[본인 설명] npm run test:api. 실제 서버에 요청을 보내서 방, 입장, 권한(401/403), 투표, 추천, 확정, 메모, 캘린더 구독이 기대대로 동작하는지 검사한다.
 /* 방/투표 API 통합 테스트
  * 사용법: 서버를 켠 상태에서  npm run test:api
  * 다른 주소로 테스트:  BASE_URL=http://13.124.x.x npm run test:api  (Windows: set BASE_URL=... && npm run test:api)

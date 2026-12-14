@@ -1,7 +1,12 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useContext, useMemo, useRef } from 'react';
 import { MemoDatesContext } from '../../lib/memoContext.js';
 import { addDays } from '../../lib/format.js';
 
+/*
+[본인 설명] 날짜만 투표의 달력 모양 그리드. 내 날짜 칠하기(edit)와 전체 현황(group) 둘 다 이 컴포넌트를 쓴다.
+여러 달이면 달마다 나눠서 아래로 쌓고, 후보가 아닌 날은 흐리게 해서 누를 수 없게 한다.
+*/
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 const DAY_SLOT = (date) => `${date}T00:00`; // 날짜만 투표의 칸 이름 (하루 = 한 칸)
 
@@ -60,11 +65,13 @@ export default function DateGrid({ mode, dates, value, onChange, onCommit, disab
   const confirmedDate = confirmed?.start.slice(0, 10);
 
   // ── 칠하기 (edit) ──
+  //[본인 설명] 손가락/마우스 아래의 날짜를 좌표로 찾는다. (터치는 e.target이 처음 누른 칸에 고정되기 때문)
   function dayAt(e) {
     const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-day]');
     return el ? el.dataset.day : null;
   }
   // base(드래그 시작 전 값)에서 start~end 사이 후보 날짜를 모두 칠하거나 지운 새 값
+  //[본인 설명] 드래그 시작 날~지금 날 사이의 후보 날짜를 모두 칠하거나 지운다. 달을 넘어가도 기간 전체가 칠해진다.
   function paintRange(start, end) {
     const [from, to] = start <= end ? [start, end] : [end, start];
     const next = { ...drag.current.base };
@@ -129,6 +136,7 @@ export default function DateGrid({ mode, dates, value, onChange, onCommit, disab
     </div>
   );
 
+  //[본인 설명] 날짜 칸 하나 그리기. 빈칸 / 후보 아님 / 칠하기 칸 / 현황 칸(진하기 + 'n/총원' + 확정 테두리 + 메모 점)으로 나뉜다.
   function renderDay(day, blankKey) {
     if (!day) return <span key={blankKey} className="date-cell is-blank" />;
     const text = String(Number(day.slice(8)));

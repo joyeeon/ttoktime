@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client.js';
@@ -6,9 +7,11 @@ import MiniCalendar from './MiniCalendar.jsx';
 import InlineTitle from './InlineTitle.jsx';
 
 // 00:00 ~ 24:00, 1시간 단위 (투표 칸은 1시간 고정)
+//[본인 설명] 새 투표 만들기 화면. 방식(시간까지/날짜만), 제목, 후보 날짜, 시간 범위, 최소 연속 시간, 꼭 와야 하는 사람을 정한다.
 const HOURS = Array.from({ length: 25 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
 const DURATIONS = [60, 120, 180, 240];
 // 후보 날짜 최대 개수: 시간까지 정하면 칸이 많아서 3주(21개), 날짜만 정하면 세 달치(92개) (서버와 같음)
+//[본인 설명] 후보 날짜 최대 개수. 서버(poll.controller)와 같은 값이다. 시간까지는 칸이 많아서 3주, 날짜만은 세 달.
 const MAX_DATES = { time: 21, date: 92 };
 
 export default function CreatePollForm({ roomId, members, defaultTitle, onCancel }) {
@@ -26,6 +29,11 @@ export default function CreatePollForm({ roomId, members, defaultTitle, onCancel
   const toggleRequired = (id) =>
     setRequired((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
 
+  /*
+  [본인 설명] 만들기 버튼. 화면에서 먼저 검사하고(날짜 없음, 끝 시각이 더 빠름, 개수 초과) 서버에 보낸다.
+  날짜만 투표면 시간 관련 값은 보내지 않는다(...(조건 && {})로 조건부로 넣음).
+  성공하면 만든 투표 화면으로 이동한다.
+  */
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');

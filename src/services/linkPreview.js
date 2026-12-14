@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 // 링크 미리보기 (제목, 설명, 썸네일)
 //
 // ⚠️ 보안: SSRF 방어
@@ -12,6 +13,15 @@
 //   3) 리다이렉트도 따라갈 때마다 같은 검사 (최대 3번)
 //   4) 5초 타임아웃, 응답은 HTML 만, 최대 512KB 까지만 읽음
 
+/*
+[본인 설명] SSRF란 밖에서 못 들어가는 내부 주소를 서버를 통해 들여다보는 공격이다. 
+이 파일의 대부분은 SSRF 방어를 위한 코드다.
+ipv4ToInt: IPv4 주소를 정수로 바꾼다.
+V4_BLOCKED: 차단할 IPv4 주소 범위. 사설망, localhost, 멀티캐스트 등
+isBlockedAddress: IP가 차단할 주소인지 확인한다. IP형식이 아니면 차단하고, IPv4와 IPv6을 모두 검사한다.
+safeLookup: DNS rebinding 공격을 방어한다. 
+checkUrl : 주소 자체를 검사한다.
+*/
 const http = require('http');
 const https = require('https');
 const dns = require('dns');
@@ -98,6 +108,7 @@ function checkUrl(raw) {
 
 // ── 2. HTML 가져오기 ─────────────────────
 
+//[본인 설명] 페이지를 가져온다. 실패하면 에러를 던진다. 리다이렉트는 최대 3번까지 따라간다.
 function fetchHtml(rawUrl, redirectsLeft = MAX_REDIRECTS) {
   return new Promise((resolve, reject) => {
     let url;

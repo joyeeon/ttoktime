@@ -1,3 +1,6 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
+
+//[본인 설명] 테이블을 만든다. IF NOT EXISTS 로 이미 있으면 건너뛴다.
 const db = require('./index');
 
 // 테이블 설계: docs/db-design.md 참고

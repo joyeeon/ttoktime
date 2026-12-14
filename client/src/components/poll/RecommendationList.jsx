@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { formatDuration, formatRange } from '../../lib/format.js';
 
 /**
@@ -6,6 +7,7 @@ import { formatDuration, formatRange } from '../../lib/format.js';
  * - 방장: "이 시간으로 확정" 버튼
  * - 항목을 누르면 전체 현황에서 그 시간이 선택됨 (onSelect)
  */
+//[본인 설명] 서버가 계산한 추천 목록을 보여준다. 항목을 누르면 현황에서 그 시간이 선택되고, 방장은 바로 확정할 수 있다. 못 오는 사람과 조건도 같이 보여준다.
 export default function RecommendationList({ data, members, isAdmin, canConfirm, onSelect, onConfirm, busy, dateMode = false }) {
   if (!data) return <p className="muted">추천을 계산하는 중…</p>;
 

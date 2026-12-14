@@ -1,3 +1,5 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
+//[본인 설명] npm run test:realtime. 두 사람이 동시에 접속한 상황을 만들어 칠하기, 확정, 접속자 표시가 실시간으로 전달되는지 검사한다.
 /* 실시간 협업(Socket.io) 통합 테스트
  * 사용법: 서버를 켠 상태에서  npm run test:realtime
  * 배포 서버 검사:  BASE_URL=http://서버주소 npm run test:realtime

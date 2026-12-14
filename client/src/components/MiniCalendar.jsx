@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useMemo, useRef, useState } from 'react';
 import { addDays, todayKST } from '../lib/format.js';
 
@@ -11,6 +12,11 @@ const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
  * - monthSelect = true: 달 제목 옆 "이 달 전체" 버튼 → 이 달의 고를 수 있는 날(오늘 이후)을 한 번에 선택,
  *   이미 다 골라져 있으면 "이 달 해제" 로 바뀌어서 한 번에 해제 (날짜만 투표에서 씀)
  */
+/*
+[본인 설명] 투표 만들 때 후보 날짜를 고르는 달력.
+누르면 하루씩 선택/해제, 드래그하면 기간 전체를 선택한다. 선택된 날에서 드래그를 시작하면 그 기간을 해제한다.
+지난 날짜는 고를 수 없고, 최대 개수(maxSelect)를 넘지 않는다.
+*/
 export default function MiniCalendar({ selected, onChange, maxSelect = 14, monthSelect = false }) {
   const today = todayKST();
   const [cursor, setCursor] = useState(() => ({ y: Number(today.slice(0, 4)), m: Number(today.slice(5, 7)) - 1 }));
@@ -27,6 +33,7 @@ export default function MiniCalendar({ selected, onChange, maxSelect = 14, month
     return list;
   }, [cursor]);
 
+  //[본인 설명] 이전 달/다음 달로 이동. Date.UTC가 12월+1 같은 넘침을 다음 해 1월로 알아서 바꿔준다.
   const move = (diff) =>
     setCursor(({ y, m }) => {
       const d = new Date(Date.UTC(y, m + diff, 1));
@@ -35,6 +42,7 @@ export default function MiniCalendar({ selected, onChange, maxSelect = 14, month
   // 이 달에서 고를 수 있는 날 (지난 날 제외)
   const monthDays = cells.filter((d) => d && d >= today);
   const monthAllSelected = monthDays.length > 0 && monthDays.every((d) => selected.includes(d));
+  //[본인 설명] '이 달 전체' 버튼: 이 달의 고를 수 있는 날을 한 번에 선택하고, 이미 다 선택돼 있으면 한 번에 해제한다.
   function toggleMonth() {
     if (monthAllSelected) {
       onChange(selected.filter((d) => !monthDays.includes(d)));
@@ -72,6 +80,7 @@ export default function MiniCalendar({ selected, onChange, maxSelect = 14, month
     onChange([...next].sort());
   }
 
+  //[본인 설명] 드래그 시작/이동/끝. AvailabilityGrid와 같은 방식으로 Pointer Events와 setPointerCapture를 쓴다.
   function handlePointerDown(e) {
     if (e.button > 0) return;
     const ymd = dayAt(e);
@@ -95,6 +104,7 @@ export default function MiniCalendar({ selected, onChange, maxSelect = 14, month
   }
 
   // 키보드(Tab + Enter/Space)로 누를 때. 마우스/터치 클릭은 pointer 이벤트에서 이미 처리했으므로 무시
+  //[본인 설명] 키보드(Enter/Space)로 누른 경우에만 처리한다. 마우스 클릭은 이미 pointerdown에서 처리했기 때문에 두 번 처리하지 않게 한다.
   function handleKeyboardClick(e, ymd) {
     if (e.detail !== 0) return; // detail 0 = 키보드로 만든 클릭
     if (selected.includes(ymd)) onChange(selected.filter((d) => d !== ymd));

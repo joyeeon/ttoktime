@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useState } from 'react';
 import { api } from '../../api/client.js';
 import { extractNotionUrl, notionEmbedInfo } from '../../lib/notion.js';
@@ -6,6 +7,7 @@ import { extractNotionUrl, notionEmbedInfo } from '../../lib/notion.js';
 // notion.so 주소(게시 안 된 페이지)는 로그인한 사람만 볼 수 있어서 iframe 에 안 나옴 → 새 탭으로 열기 안내
 
 // compact: 방 화면의 링크/노션 영역 안에 들어갈 때 (바깥 카드 없이, iframe 높이 낮게)
+//[본인 설명] 노션 페이지 임베드. 방장이 주소를 등록하면 lib/notion.js로 임베드 주소로 바꿔 iframe에 띄운다. 띄울 수 없으면 이유를 안내한다.
 export default function NotionTab({ roomId, room, me, onChanged, compact = false }) {
   const isAdmin = me.role === 'admin';
   const [value, setValue] = useState('');

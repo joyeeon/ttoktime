@@ -1,8 +1,10 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, roomToken } from '../api/client.js';
 import { saveRecentRoom } from '../lib/recentRooms.js';
 
+//[본인 설명] 방 만들기 폼. 방 이름, 닉네임, 방장 비밀번호(4자 이상)를 받아 서버에 보내고, 받은 토큰을 저장한 뒤 방으로 이동한다. 최근 방 목록에도 저장한다.
 export default function CreateRoomForm() {
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', nickname: '', password: '' }) // 방 종류(팀플/모임)는 고르지 않음 → 서버 기본값;

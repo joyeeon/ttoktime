@@ -1,6 +1,8 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import CreateRoomForm from '../components/CreateRoomForm.jsx';
 import RecentRooms from '../components/RecentRooms.jsx';
 
+//[본인 설명] 첫 화면. 서비스 소개, 방 만들기 폼, 최근 들어간 방 목록을 보여준다.
 export default function HomePage() {
   return (
     <div className="home">

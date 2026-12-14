@@ -1,7 +1,9 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useState } from 'react';
 import { api } from '../api/client.js';
 
 // 초대 링크로 들어왔을 때 보이는 입장 화면
+//[본인 설명] 입장 폼. 닉네임(필수)과 비밀번호(선택)를 보낸다. 처음 쓰는 닉네임이면 새 멤버, 있는 닉네임이면 다시 들어오기.
 export default function JoinForm({ publicInfo, onJoined }) {
   const { room, memberCount } = publicInfo;
   const [form, setForm] = useState({ nickname: '', password: '' });

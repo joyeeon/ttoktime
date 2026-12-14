@@ -1,6 +1,8 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useEffect, useRef, useState } from 'react';
 
 // 평소엔 제목 글자처럼 보이고, 누르면 그 자리에서 바로 고칠 수 있는 입력칸
+//[본인 설명] 평소엔 제목 글자처럼 보이다가 누르면 바로 고칠 수 있는 입력칸. Enter로 끝내고, 다 지우면 기본 이름으로 돌아간다.
 export default function InlineTitle({ value, onChange, maxLength = 40, placeholder }) {
   const [editing, setEditing] = useState(false);
   const inputRef = useRef(null);

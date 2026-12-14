@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useState } from 'react';
 import { api } from '../../api/client.js';
 import { copyText } from '../../lib/clipboard.js';
@@ -9,6 +10,7 @@ import { subscribeUrls } from '../../lib/calendar.js';
  * - 방장은 주소를 새로 만들어 예전 주소를 막을 수 있음 (주소가 밖으로 퍼졌을 때)
  * - 여는 버튼은 일정 투표 카드 머리에 있음 (ScheduleTab)
  */
+//[본인 설명] 캘린더 구독 안내 상자. 구글 캘린더 구독, 애플/아웃룩(webcal), 주소 복사 버튼. 방장은 구독 주소를 새로 만들어 예전 주소를 막을 수 있다.
 export default function CalendarSubscribe({ roomId, calendarPath, isAdmin, onChanged }) {
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);

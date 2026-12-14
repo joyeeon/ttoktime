@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useEffect, useRef, useState } from 'react';
 
 /**
@@ -38,6 +39,7 @@ const STEPS = [
   },
 ];
 
+//[본인 설명] 어두운 배경 위의 모달로 사용법을 단계별로 보여준다. 이전/다음/건너뛰기, Esc와 화살표 키, 열려 있는 동안 뒤 화면 스크롤 잠금.
 export default function Tutorial({ open, onClose }) {
   const [step, setStep] = useState(0);
   const primaryRef = useRef(null);

@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client.js';
 import { useRoomEvents } from '../../hooks/useRealtime.js';
@@ -37,6 +38,7 @@ function LinkThumb({ imageUrl, service }) {
 }
 
 // embedded: 방 화면의 링크/노션 영역 안에 들어갈 때 (바깥 카드 없이)
+//[본인 설명] 링크 보드. 목록, 추가, 삭제. 다른 사람이 추가/삭제하면 실시간 이벤트(link:created/deleted)로 바로 반영한다.
 export default function LinksTab({ roomId, me, embedded = false }) {
   const [links, setLinks] = useState(null);
   const [url, setUrl] = useState('');

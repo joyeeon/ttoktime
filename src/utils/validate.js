@@ -1,4 +1,14 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 // 요청 값 검사 도우미. 잘못된 값이면 400 에러를 던집니다.
+
+/*
+[본인 설명] 입력값을 서버에서 다시 검사한다. 잘못되면 400 에러를 던진다. 
+text: 문자열 (앞뒤 공백 제거, 길이 검사)
+oneOf: 정해진 값 중 하나인지 확인
+int: 정수인지 확인
+date : 실제로 있는 날짜인지 확인 
+slot : 칸 이름 형식 검사 
+*/
 const { HttpError } = require('./httpError');
 
 const bad = (message) => new HttpError(400, message);

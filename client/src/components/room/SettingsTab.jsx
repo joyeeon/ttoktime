@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, roomToken } from '../../api/client.js';
@@ -12,6 +13,7 @@ const OPTIONAL_FEATURES = [
 ];
 
 // 방장만 보이는 설정 탭
+//[본인 설명] 방 설정(방장 전용). 방 이름, 기능 켜기/끄기, 디스코드 웹훅 등록과 테스트, 멤버 내보내기, 방 삭제.
 export default function SettingsTab({ roomId, data, onChanged }) {
   const navigate = useNavigate();
   const { room, me, members } = data;
@@ -39,6 +41,7 @@ export default function SettingsTab({ roomId, data, onChanged }) {
   const toggleFeature = (key) =>
     setFeatures((list) => (list.includes(key) ? list.filter((f) => f !== key) : [...list, key]));
 
+  //[본인 설명] 바뀐 항목만 PATCH로 보낸다. (서버도 보낸 항목만 바꿈)
   async function save(patch, successText) {
     setSaving(true);
     setMessage(null);

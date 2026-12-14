@@ -1,3 +1,8 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
+/*
+[본인 설명] 날짜별 메모 API. 투표의 후보 날짜마다 멤버가 짧은 글을 남긴다.
+누구나 쓰고 볼 수 있고, 지우기는 쓴 사람 또는 방장만 가능하다.
+*/
 const db = require('../db');
 const { HttpError } = require('../utils/httpError');
 const v = require('../utils/validate');
@@ -8,9 +13,11 @@ const realtime = require('../socket/realtime');
 // - 확정/마감된 투표에도 쓸 수 있음 (준비물, 장소 같은 메모용)
 // - 바뀌면 그 투표를 보고 있는 사람들에게 'memo:changed' → 화면이 메모를 다시 받아 옴
 
+//[본인 설명] 메모 하나는 200자, 투표 하나에 500개까지 (남용 방지)
 const MAX_CONTENT = 200; // 메모 하나 최대 글자 수
 const MAX_PER_POLL = 500; // 투표 하나에 쌓일 수 있는 메모 수 (남용 방지)
 
+//[본인 설명] DB 한 줄을 화면용 모양으로 바꾼다. 쓴 사람이 내보내져서 없으면 '나간 멤버'로 보여준다.
 function serializeMemo(m) {
   return {
     id: m.id,
@@ -23,9 +30,11 @@ function serializeMemo(m) {
   };
 }
 
+//[본인 설명] 메모가 바뀌면 그 투표를 보고 있는 사람들에게 실시간으로 알린다. 받은 화면은 메모를 다시 받아 온다.
 const notify = (pollId) => realtime.toPoll(pollId, 'memo:changed', { pollId });
 
 // GET /api/polls/:pollId/memos  메모 목록 (날짜순 → 쓴 순서)
+//[본인 설명] 메모 목록. LEFT JOIN으로 쓴 사람 닉네임과 색을 같이 가져오고, 날짜순 -> 쓴 순서로 정렬한다.
 async function listMemos(req, res) {
   const rows = await db.all(
     `SELECT m.*, mb.nickname, mb.color FROM poll_memos m
@@ -37,6 +46,12 @@ async function listMemos(req, res) {
 }
 
 // POST /api/polls/:pollId/memos  { date, content }
+/*
+[본인 설명] 메모 쓰기.
+1. 날짜 형식을 검사하고, 이 투표의 후보 날짜인지 확인한다.
+2. 내용은 1~200자, 투표 하나에 500개를 넘으면 막는다.
+3. 저장하고 실시간으로 알린 뒤 201로 응답한다.
+*/
 async function createMemo(req, res) {
   const poll = req.poll;
   const date = v.date(req.body?.date, '메모 날짜');
@@ -61,6 +76,11 @@ async function createMemo(req, res) {
 }
 
 // DELETE /api/polls/:pollId/memos/:memoId  (쓴 사람 또는 방장)
+/*
+[본인 설명] 메모 지우기.
+메모가 이 투표의 것인지 확인하고, 없으면 404.
+쓴 사람도 방장도 아니면 403 (누구인지는 알지만 권한이 없음).
+*/
 async function deleteMemo(req, res) {
   const memoId = Number(req.params.memoId);
   const memo = Number.isInteger(memoId)

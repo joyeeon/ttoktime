@@ -1,3 +1,8 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
+/*
+[본인 설명] 이 파일의 역할은 방에 관한 API를 처리하는 것이다. 
+방 만들기, 입장, 방 정보, 설정 변경, 삭제, 멤버 내보내기가 여기에 포함된다.
+*/
 const bcrypt = require('bcryptjs');
 const db = require('../db');
 const { HttpError } = require('../utils/httpError');
@@ -31,7 +36,7 @@ const NO_PASSWORD = ''; // 비밀번호 없이 입장한 멤버의 password_hash
 const DISCORD_WEBHOOK_RE = /^https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+$/;
 
 // ── 응답 모양 만들기 ─────────────────────────────
-
+//[본인 설명] DB에 JSON 글자로 저장된 기능 목록을 배열로 바꾼다. 
 function parseJsonArray(value) {
   try {
     const arr = JSON.parse(value);
@@ -41,6 +46,7 @@ function parseJsonArray(value) {
   }
 }
 
+//[본인 설명] 화면에는 앞 4글자만 보이게 가린다. 웹훅 주소는 알기만 하면 누구나 그 채널에 글을 쓸 수 있기 때문이다.
 // 웹훅 주소는 비밀번호와 같아서 끝부분을 가려서만 보여줍니다
 function maskWebhook(url) {
   if (!url) return null;
@@ -48,6 +54,7 @@ function maskWebhook(url) {
   return `discord.com/api/webhooks/${id.slice(0, 4)}…/••••••`;
 }
 
+//[본인 설명] DB를 화면에 보낼 모양으로 바꾼다. 민감한 값은 빼야한다. 
 function serializeRoom(room) {
   return {
     id: room.id,
@@ -68,11 +75,14 @@ function serializeMember(m) {
   return { id: m.id, nickname: m.nickname, role: m.role, color: m.color };
 }
 
+//[본인 설명] 방이 없으면 던지는 에러
 async function findRoomOr404(roomId) {
   const room = await db.get('SELECT * FROM rooms WHERE id = ?', [roomId]);
   if (!room) throw new HttpError(404, '방을 찾을 수 없어요. 링크를 다시 확인해 주세요.');
   return room;
 }
+
+//[본인 설명] 프로필 색을 골라줌
 
 async function pickColor(roomId) {
   const { count } = await db.get('SELECT COUNT(*) AS count FROM members WHERE room_id = ?', [roomId]);
@@ -81,6 +91,15 @@ async function pickColor(roomId) {
 
 // ── 핸들러 ─────────────────────────────────────
 
+/*
+[본인 설명] 방 만들기 
+이 함수의 흐름은 이렇다.
+1. 요청에서 방 이름, 종류, 닉네임, 비밀번호를 검증한다.
+2. 비밀번호를 해시화한다.
+3. 랜덤한 방 ID를 생성하고, 이미 존재하는지 확인한다. (최대 5번 시도)
+4. 트랜잭션을 시작하여 방과 방장을 동시에 저장한다.
+5. 저장된 방장 정보를 가져와 토큰을 생성하고 응답으로 반환한다.
+*/
 // POST /api/rooms  방 만들기 + 만든 사람은 방장으로 입장
 async function createRoom(req, res) {
   const name = v.text(req.body.name, '방 이름', { max: 40 });
@@ -124,6 +143,7 @@ async function createRoom(req, res) {
   });
 }
 
+//[본인 설명] 토큰 없이 볼 수 있는 API로, 입장 화면용 정보를 준다.
 // GET /api/rooms/:roomId/public  입장 화면용 공개 정보 (토큰 없이)
 async function getPublicRoom(req, res) {
   const room = await findRoomOr404(req.params.roomId);
@@ -135,6 +155,13 @@ async function getPublicRoom(req, res) {
   });
 }
 
+
+/*
+[본인 설명] 입장 처리 코드
+이미 있는 닉네임이면 다시 들어오기 가능. 
+처음 쓰는 닉네임인 경우 새 멤버로 등록한다. 
+새 멤버가 들어오면 실시간 알림을 보낸다.
+*/
 // POST /api/rooms/:roomId/join  입장
 // 처음 쓰는 닉네임 → 새 멤버로 등록 / 이미 있는 닉네임 → 비밀번호 확인 후 로그인 (when2meet 방식)
 // 멤버 비밀번호는 선택. 비밀번호 없이 만든 멤버는 닉네임만으로 다시 들어올 수 있음.
@@ -190,6 +217,7 @@ async function joinRoom(req, res) {
   });
 }
 
+//[본인 설명] 멤버 목록, 다가오는 일정, 진행 중 투표 수, 고정투표, 캘린더 구독주소 등 상세 정보를 준다.
 // GET /api/rooms/:roomId  방 상세 (멤버, 다가오는 일정)
 async function getRoom(req, res) {
   const room = await findRoomOr404(req.params.roomId);
@@ -221,6 +249,7 @@ async function getRoom(req, res) {
   });
 }
 
+//[본인 설명] 고정한 투표를 가져온다.
 // 방 홈에 크게 보여줄 투표: 방장이 목록에서 고정한 투표 하나만 (없으면 null → 큰 영역 없음)
 async function pickFeaturedPoll(room) {
   if (!room.pinned_poll_id) return null;
@@ -228,6 +257,11 @@ async function pickFeaturedPoll(room) {
   return poll ? { pollId: poll.id, reason: 'pinned' } : null;
 }
 
+/*
+[본인 설명] 보낸 항목을 바꾼다. 
+? 자리표시자를 쓰는 이유는 SQL 인젝션 방지를 위해서다. 
+room:update로 다른 사람 화면도 갱신한다.
+*/
 // PATCH /api/rooms/:roomId  방 설정 변경 (방장)
 // 보낸 항목만 바꿉니다. notionUrl / discordWebhookUrl 에 빈 문자열이나 null 을 보내면 연결 해제.
 async function updateRoom(req, res) {
@@ -297,6 +331,7 @@ async function updateRoom(req, res) {
   res.json({ success: true, room: serializeRoom(updated) });
 }
 
+//[본인 설명] 등록된 웹훅으로 테스트 메시지를 보낸다. 
 // POST /api/rooms/:roomId/discord/test  디스코드 연결 테스트 메시지 (방장)
 async function testDiscord(req, res) {
   const room = await findRoomOr404(req.params.roomId);
@@ -309,6 +344,7 @@ async function testDiscord(req, res) {
   res.json({ success: true });
 }
 
+//[본인 설명] 방 삭제. 
 // DELETE /api/rooms/:roomId  방 삭제 (방장) - 멤버, 투표, 링크도 함께 삭제(CASCADE)
 async function deleteRoom(req, res) {
   await findRoomOr404(req.params.roomId);
@@ -318,6 +354,7 @@ async function deleteRoom(req, res) {
   res.json({ success: true });
 }
 
+//[본인 설명] 멤버 내보내기. 자신이나 방장은 내보낼 수 없다.
 // DELETE /api/rooms/:roomId/members/:memberId  멤버 내보내기 (방장)
 async function removeMember(req, res) {
   const memberId = v.int(req.params.memberId, '멤버 번호', { min: 1 });

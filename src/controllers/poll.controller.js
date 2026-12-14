@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 const db = require('../db');
 const { HttpError } = require('../utils/httpError');
 const { toMinutes, fromMinutes, splitSlot, buildSlots } = require('../utils/time');
@@ -18,6 +19,8 @@ const DAY_MINUTES = 24 * 60;
 const MAX_DATES_DATE_MODE = 92;
 const isDateMode = (p) => p.slot_minutes === DAY_MINUTES;
 const INSERT_CHUNK = 300; // 한 번의 INSERT 에 넣을 최대 행 수
+
+//[본인 설명] 투표 관련 API 핸들러 관리. 투표 만들기, 조회, 응답 저장, 확정, 추천 등
 
 // ── 응답 모양 만들기 ─────────────────────────────
 

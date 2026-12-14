@@ -1,4 +1,5 @@
-// 상태 코드가 있는 에러. 컨트롤러에서 throw new HttpError(404, '방을 찾을 수 없어요.') 처럼 사용
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
+// [본인 설명]상태 코드가 있는 에러. 
 class HttpError extends Error {
   constructor(status, message) {
     super(message);

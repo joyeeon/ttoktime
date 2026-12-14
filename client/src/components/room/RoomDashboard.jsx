@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useEffect, useState } from 'react';
 import { hasSeenTutorial, openTutorial } from '../../lib/tutorial.js';
 import { avatarStyle } from '../../lib/avatar.js';
@@ -13,6 +14,7 @@ import SettingsTab from './SettingsTab.jsx';
  * 방장 설정은 위쪽 "⚙ 설정" 버튼으로 따로 열기
  * (방의 features 목록으로 링크/노션 영역을 켜고 끔 → 나중에 커플용 기능도 같은 방식으로 추가)
  */
+//[본인 설명] 방 화면 전체 구성. 방 이름과 멤버 -> 초대 카드 -> 링크/노션 영역 -> 고정 투표 -> 일정 목록. 처음 들어온 사람에게는 튜토리얼을 자동으로 띄운다.
 export default function RoomDashboard({ roomId, data, onReload, onLeave }) {
   const { room, me, members } = data;
   const [showSettings, setShowSettings] = useState(false);

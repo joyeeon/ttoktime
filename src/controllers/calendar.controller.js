@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 const crypto = require('crypto');
 const db = require('../db');
 const config = require('../config');
@@ -17,6 +18,7 @@ function calendarPath(roomId, key) {
 }
 
 // 키가 없으면 만들어서 저장 (예전에 만든 방도 처음 열 때 자동으로 생김)
+//[본인 설명] 24자 랜덤 키를 만들어서 DB에 저장한다. 이미 있으면 그대로 반환한다.
 async function ensureCalendarKey(room) {
   if (room.calendar_key) return room.calendar_key;
   const key = randomId(KEY_LENGTH);
@@ -24,6 +26,7 @@ async function ensureCalendarKey(room) {
   const row = await db.get('SELECT calendar_key FROM rooms WHERE id = ?', [room.id]); // 동시에 만들었으면 먼저 저장된 키 사용
   return row.calendar_key;
 }
+
 
 // 길이가 달라도 시간 차이로 키를 추측할 수 없게 비교
 function sameKey(a, b) {

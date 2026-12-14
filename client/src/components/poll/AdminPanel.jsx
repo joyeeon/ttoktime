@@ -1,3 +1,4 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api/client.js';
@@ -5,6 +6,7 @@ import { formatDate, formatRange } from '../../lib/format.js';
 import { buildTimes, fromMinutes, toMinutes } from '../../lib/pollGrid.js';
 
 // 방장 전용: 일정 확정 / 다시 열기 / 마감 / 삭제
+//[본인 설명] 방장 메뉴. 날짜와 시간을 직접 골라 확정, 다시 열기, 마감, 투표 삭제를 한다. 전체 현황에서 칸을 고르면 그 칸으로 자동으로 맞춰진다.
 export default function AdminPanel({ roomId, poll, selected, onChanged }) {
   const navigate = useNavigate();
   const step = poll.slotMinutes;

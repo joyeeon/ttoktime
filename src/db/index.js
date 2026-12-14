@@ -1,10 +1,15 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
+
+
 const fs = require('fs');
 const path = require('path');
 const sqlite3 = require('sqlite3');
 const config = require('../config');
 
+//[본인 설명] DB 파일을 둘 data/ 폴더가 없으면 직접 만든다. 
 fs.mkdirSync(path.dirname(config.dbPath), { recursive: true });
 
+//[본인 설명] SQLite 연결. 연결 실패하면 콘솔에 에러를 찍는다.
 const raw = new sqlite3.Database(config.dbPath, (err) => {
   if (err) {
     console.error('❌ SQLite 연결 실패:', err.message);
@@ -44,6 +49,8 @@ const db = {
       raw.exec(sql, (err) => (err ? reject(err) : resolve()));
     }),
 
+    //[본인 설명] 여러 작업을 전부 성공하거나 전부 취소되게 묶는다. 
+    //queue = next.catch(() => {}): 앞 트랜잭션이 실패해도 줄이 멈추지 않게
   /**
    * 트랜잭션 실행. work 안에서 에러가 나면 전체 롤백.
    * 사용 예) await db.transaction(async () => { await db.run(...); await db.run(...); });

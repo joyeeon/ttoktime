@@ -1,8 +1,10 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useState } from 'react';
 import LinksTab from './LinksTab.jsx';
 import NotionTab from './NotionTab.jsx';
 
 // 브라우저에 기억해 두는 값 (방마다): 마지막으로 본 쪽(링크/노션), 접어둔 상태
+//[본인 설명] 링크/노션 중 무엇을 보고 있었는지, 접혀 있었는지를 방마다 localStorage에 기억한다.
 const KEY = (roomId) => `ttoktime:panel:${roomId}`;
 function loadPref(roomId) {
   try {
@@ -24,6 +26,7 @@ function savePref(roomId, pref) {
  * 위쪽 작은 전환 버튼으로 링크 ↔ 노션을 바꿔 보고, 아래 일정은 그대로 같이 보임
  * (방 설정에서 꺼진 기능은 버튼이 안 보임. 둘 다 꺼지면 영역 자체가 없음)
  */
+//[본인 설명] 초대 카드 아래의 [링크 | 노션] 영역. 버튼으로 바꿔 보고, 접고 펼 수 있다. 꺼진 기능은 버튼이 안 보인다.
 export default function WorkspacePanel({ roomId, room, me, onChanged }) {
   const options = [
     room.features.includes('links') && { key: 'links', label: '링크', icon: '🔗' },

@@ -1,7 +1,9 @@
+/* [AI 활용 여부] Claude를 활용하여 코드를 작성하고, 각 부분의 동작 원리를 질문하며 분석함 */
 import { useState } from 'react';
 import { formatDate } from '../../lib/format.js';
 import { avatarStyle } from '../../lib/avatar.js';
 
+//[본인 설명] 날짜별 메모 화면 조각들. 메모 한 줄, 쓰기 칸, 고른 날짜의 메모(DayMemos), 메모 모아보기(MemoBoard)
 const MAX = 200;
 
 // DB 시각(UTC, '2026-12-01 07:20:00') → 한국 시각 '12/1 16:20'
@@ -74,6 +76,7 @@ function MemoForm({ date, dates, defaultDate, onAdd }) {
 }
 
 /** 전체 현황에서 고른 날짜의 메모 (SlotDetail 아래) */
+//[본인 설명] 전체 현황에서 고른 날짜의 메모와 쓰기 칸
 export function DayMemos({ date, memos, me, onAdd, onDelete }) {
   const list = memos.filter((m) => m.date === date);
   return (
@@ -92,6 +95,7 @@ export function DayMemos({ date, memos, me, onAdd, onDelete }) {
 }
 
 /** 📝 메모 모아보기 탭: 날짜별로 묶어서 전체 메모 + 아무 날짜에나 새 메모 */
+//[본인 설명] 메모 모아보기 탭. 메모를 날짜별로 묶어 보여주고, 날짜를 골라 아무 날에나 쓸 수 있다. 날짜 제목을 누르면 달력에서 그 날짜를 보여준다.
 export function MemoBoard({ dates, memos, me, defaultDate, onAdd, onDelete, onPickDate }) {
   const byDate = new Map();
   for (const m of memos) {
